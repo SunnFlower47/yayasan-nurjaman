@@ -78,6 +78,11 @@ export const envSchema = z
       .string()
       .min(1, "ENCRYPTION_KEYS wajib diisi untuk enkripsi kolom")
       .max(8192),
+    BLIND_INDEX_SECRET: z
+      .string()
+      .trim()
+      .min(32, "BLIND_INDEX_SECRET wajib diisi minimal 32 karakter acak kriptografis.")
+      .max(512),
     UPLOAD_PUBLIC_DIR: z
       .string()
       .trim()
@@ -113,6 +118,7 @@ export function validateEnv(customEnv?: Record<string, string | undefined>): Env
     DATABASE_URL: source["DATABASE_URL"],
     ENCRYPTION_KEY_ACTIVE_ID: source["ENCRYPTION_KEY_ACTIVE_ID"],
     ENCRYPTION_KEYS: source["ENCRYPTION_KEYS"],
+    BLIND_INDEX_SECRET: source["BLIND_INDEX_SECRET"],
     UPLOAD_PUBLIC_DIR: source["UPLOAD_PUBLIC_DIR"],
     UPLOAD_PRIVATE_DIR: source["UPLOAD_PRIVATE_DIR"],
   });

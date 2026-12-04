@@ -1,0 +1,61 @@
+/**
+ * src/modules/members/index.ts
+ * Public API modul Manajemen Anggota, Jabatan, KTA, dan Impor/Ekspor (Fase 3).
+ */
+
+export type {
+  MemberGender,
+  MemberStatusType,
+  KtaStatusType,
+  PositionCategoryType,
+  MemberPositionItem,
+  MemberPositionHistoryItem,
+  MemberSummaryItem,
+  MemberDetailRecord,
+  MemberListQuery,
+  PaginatedMembersResult,
+  MemberActorContext,
+  MemberMutationResult,
+} from "./types";
+
+export {
+  memberQuerySchema,
+  createMemberSchema,
+  updateMemberSchema,
+  softDeleteMemberSchema,
+  nikLookupSchema,
+  revealNikSchema,
+  addPositionHistorySchema,
+  endPositionHistorySchema,
+  upsertPositionSchema,
+} from "./schemas/member-schemas";
+
+export {
+  OptimisticMemberConcurrencyError,
+  DuplicateNikError,
+  OverlappingPositionError,
+  MemberWriteRepository,
+  allocateGaplessMemberNo,
+} from "./repositories/member-write.repository";
+
+export { memberService, MemberService } from "./services/member.service";
+export { positionService, PositionService } from "./services/position.service";
+
+export {
+  createMemberAction,
+  updateMemberAction,
+  softDeleteMemberAction,
+} from "./actions/member-mutations.action";
+export {
+  addPositionHistoryAction,
+  endPositionHistoryAction,
+  upsertPositionAction,
+} from "./actions/member-positions.action";
+export {
+  searchMemberByNikAction,
+  revealMemberNikAction,
+} from "./actions/member-nik.action";
+
+export { MemberTableView } from "./components/MemberTableView";
+export { MemberDetailView } from "./components/MemberDetailView";
+export { PositionsManagerView } from "./components/PositionsManagerView";

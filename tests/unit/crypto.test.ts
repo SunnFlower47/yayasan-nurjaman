@@ -79,13 +79,14 @@ describe("Unit Test: Enkripsi Kolom AES-256-GCM dengan Key Ring Terotasi", () =>
     );
   });
 
-  it("6. aplikasi gagal start bila ENCRYPTION_KEYS kosong atau tidak valid", () => {
+  it("6. aplikasi gagal start bila ENCRYPTION_KEYS atau BLIND_INDEX_SECRET kosong atau tidak valid", () => {
     expect(() =>
       validateEnv({
         NODE_ENV: "test",
         DATABASE_URL: "postgresql://localhost:5432/db",
         ENCRYPTION_KEY_ACTIVE_ID: "k1",
         ENCRYPTION_KEYS: "",
+        BLIND_INDEX_SECRET: "vitest-blind-index-secret-minimum-32-chars-key",
       })
     ).toThrow();
 
@@ -95,6 +96,17 @@ describe("Unit Test: Enkripsi Kolom AES-256-GCM dengan Key Ring Terotasi", () =>
         DATABASE_URL: "postgresql://localhost:5432/db",
         ENCRYPTION_KEY_ACTIVE_ID: "k_non_existent",
         ENCRYPTION_KEYS: `k1:${k1}`,
+        BLIND_INDEX_SECRET: "vitest-blind-index-secret-minimum-32-chars-key",
+      })
+    ).toThrow();
+
+    expect(() =>
+      validateEnv({
+        NODE_ENV: "test",
+        DATABASE_URL: "postgresql://localhost:5432/db",
+        ENCRYPTION_KEY_ACTIVE_ID: "k1",
+        ENCRYPTION_KEYS: `k1:${k1}`,
+        BLIND_INDEX_SECRET: "terlalu-pendek",
       })
     ).toThrow();
   });

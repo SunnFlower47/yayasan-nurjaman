@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Building2,
   Users,
+  UsersRound,
+  Briefcase,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -114,6 +116,40 @@ export default async function AdminDashboardPage() {
                 <p className="text-sm font-semibold text-stone-900">Profil Yayasan</p>
                 <p className="text-xs text-stone-500">
                   Identitas resmi, legalitas hukum, dan visi-misi
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {can(permissions, "members.view") && (
+            <Link
+              href="/admin/anggota"
+              className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+                <UsersRound className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-stone-900">Data Anggota</p>
+                <p className="text-xs text-stone-500">
+                  Direktori anggota, jabatan, NIK terenkripsi, dan KTA
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {can(permissions, "positions.manage") && (
+            <Link
+              href="/admin/jabatan"
+              className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+                <Briefcase className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-stone-900">Master Jabatan</p>
+                <p className="text-xs text-stone-500">
+                  Kelola struktur jabatan pembina, pengurus, dan pengawas
                 </p>
               </div>
             </Link>

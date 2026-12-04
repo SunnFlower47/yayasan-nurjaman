@@ -7,6 +7,7 @@ import {
   syncDefaultMissions,
   syncDefaultSocialLinks,
 } from "./seeds/profile-seed";
+import { syncMemberNumberSequence, syncMemberPositions } from "./seeds/members-seed";
 
 function getMigratorDatabaseUrl(): string {
   const envUrl = process.env["DATABASE_URL"] || "";
@@ -41,7 +42,13 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
     code: "PEMBINA",
     name: "Pembina",
     description: "Dewan Pembina Yayasan (perlu ditinjau pemilik)",
-    permissions: ["users.view", "roles.view", "settings.view", "audit.view"],
+    permissions: [
+      "users.view",
+      "roles.view",
+      "settings.view",
+      "audit.view",
+      "members.view",
+    ],
   },
   {
     code: "KETUA",
@@ -57,6 +64,7 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "media.view",
       "media.upload",
       "audit.view",
+      "members.view",
     ],
   },
   {
@@ -74,19 +82,38 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "media.view",
       "media.upload",
       "audit.view",
+      "members.view",
+      "members.create",
+      "members.update",
+      "members.export",
+      "members.import",
+      "positions.manage",
+      "kta.manage",
     ],
   },
   {
     code: "BENDAHARA",
     name: "Bendahara",
     description: "Bendahara Keuangan Yayasan (perlu ditinjau pemilik)",
-    permissions: ["users.view", "roles.view", "settings.view", "audit.view"],
+    permissions: [
+      "users.view",
+      "roles.view",
+      "settings.view",
+      "audit.view",
+      "members.view",
+    ],
   },
   {
     code: "PENGAWAS",
     name: "Pengawas",
     description: "Dewan Pengawas Yayasan (perlu ditinjau pemilik)",
-    permissions: ["users.view", "roles.view", "settings.view", "audit.view"],
+    permissions: [
+      "users.view",
+      "roles.view",
+      "settings.view",
+      "audit.view",
+      "members.view",
+    ],
   },
   {
     code: "EDITOR_KONTEN",
@@ -245,6 +272,8 @@ async function main() {
     await syncDefaultMissions(prisma);
     await syncDefaultSocialLinks(prisma);
   }
+  await syncMemberPositions(prisma);
+  await syncMemberNumberSequence(prisma);
   console.log("=== [SEED BERHASIL SELESAI SECARA IDEMPOTEN] ===");
 }
 

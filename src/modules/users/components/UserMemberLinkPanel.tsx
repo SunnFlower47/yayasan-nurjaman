@@ -1,0 +1,131 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { Link2, Unlink } from "lucide-react";
+import { Button } from "@/components/shared/Button";
+import { Alert } from "@/components/shared/Alert";
+import { updateUserMemberLinkAction } from "../actions/user-mutations.action";
+import type { LinkableMemberOption, UserDetailRecord } from "../types";
+
+interface UserMemberLinkPanelProps {
+  user: UserDetailRecord;
+  availableMembers: LinkableMemberOption[];
+  canUpdate: boolean;
+  onUpdated: () => void;
+  onRequireReauth: (retry: () => Promise<void>) => void;
+}
+
+export function UserMemberLinkPanel({
+  user,
+  availableMembers,
+  canUpdate,
+  onUpdated,
+  onRequireReauth,
+}: UserMemberLinkPanelProps) {
+  const [selectedMemberId, setSelectedMemberId] = useState(user.memberId ?? "");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    variant: "success" | "danger";
+    text: string;
+  } | null>(null);
+
+  async function applyLink(targetMemberId: string | null): Promise<void> {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await updateUserMemberLinkAction({
+        userId: user.id,
+        version: user.version,
+        memberId: targetMemberId,
+      });
+      if (res.requiresReauth) {
+        onRequireReauth(() => applyLink(targetMemberId));
+        return;
+      }
+      if (!res.success) {
+        setFeedback({
+          variant: "danger",
+          text: res.error ?? "Gagal memperbarui tautan anggota.",
+        });
+        return;
+      }
+      setFeedback({
+        variant: "success",
+        text: targetMemberId
+          ? "Akun pengguna berhasil ditautkan ke data anggota."
+          : "Tautan data anggota berhasil dilepaskan.",
+      });
+      onUpdated();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+        <div>
+          <h2 className="text-base font-semibold text-stone-900">
+            Tautan Data Anggota (1:1)
+          </h2>
+          <p className="text-xs text-stone-500">
+            Satu akun pengguna hanya dapat ditautkan ke satu profil anggota aktif.
+          </p>
+        </div>
+        {user.linkedMember && (
+          <Link
+            href={`/admin/anggota/${user.linkedMember.id}`}
+            className="text-xs font-semibold text-emerald-800 hover:underline"
+          >
+            {user.linkedMember.memberNo} — {user.linkedMember.fullName} →
+          </Link>
+        )}
+      </div>
+
+      {feedback && <Alert variant={feedback.variant}>{feedback.text}</Alert>}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          aria-label="Pilih anggota untuk ditautkan"
+          value={selectedMemberId}
+          disabled={!canUpdate || busy}
+          onChange={(e) => setSelectedMemberId(e.target.value)}
+          className="min-w-[260px] flex-1 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 disabled:bg-stone-50"
+        >
+          <option value="">-- Belum ditautkan --</option>
+          {availableMembers.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.memberNo} — {m.fullName}
+            </option>
+          ))}
+        </select>
+        {canUpdate && (
+          <>
+            <Button
+              size="sm"
+              isLoading={busy}
+              disabled={!selectedMemberId || selectedMemberId === (user.memberId ?? "")}
+              onClick={() => void applyLink(selectedMemberId || null)}
+            >
+              <Link2 className="h-4 w-4" /> Tautkan Anggota
+            </Button>
+            {user.memberId && (
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={busy}
+                onClick={() => {
+                  setSelectedMemberId("");
+                  void applyLink(null);
+                }}
+              >
+                <Unlink className="h-4 w-4" /> Lepas Tautan
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

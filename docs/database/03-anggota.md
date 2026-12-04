@@ -57,8 +57,9 @@ erDiagram
 | `left_on`            | date    | Ya    | CHECK left_on ≥ joined_on                                                      |
 | `show_public`        | boolean | Tidak | Tampil di direktori publik (default false)                                     |
 | `notes`              | text    | Ya    | Catatan internal sekretariat                                                   |
+| `version`            | int     | Tidak | Default 1. Optimistic locking saat pembaruan profil dan status KTA anggota     |
 
-_Catatan: SD, v. Foto KTA yang diunggah berstatus PRIVATE pada media_assets._
+_Catatan: SD, v. Foto KTA yang diunggah berstatus PRIVATE pada media_assets. Aturan integritas tambahan: CHECK (kta_status <> 'ISSUED' OR kta_issued_on IS NOT NULL)._
 
 ---
 

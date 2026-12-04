@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import {
   createUserSchema,
+  linkUserMemberSchema,
   toggleUserStatusSchema,
   updateUserSchema,
   type CreateUserInput,
+  type LinkUserMemberInput,
   type ToggleUserStatusInput,
   type UpdateUserInput,
 } from "../schemas/user-schemas";
@@ -16,6 +18,7 @@ import {
 } from "../lib/action-guard";
 import { toActionErrorResult } from "../lib/action-error";
 import { userAdminService } from "../services/user-admin.service";
+import { userCredentialAdminService } from "../services/user-credential-admin.service";
 import type { UserMutationResult } from "../types";
 
 export async function createUserAction(
@@ -93,5 +96,30 @@ export async function toggleUserStatusAction(
     return { success: true, data };
   } catch (err: unknown) {
     return toActionErrorResult(err, "Gagal mengubah status akun pengguna.");
+  }
+}
+
+export async function updateUserMemberLinkAction(
+  input: LinkUserMemberInput
+): Promise<UserMutationResult> {
+  const guard = await guardUserManagementAction(await headers(), "users.update", 5);
+  if (!guard.ok)
+    return { success: false, error: guard.error, requiresReauth: guard.requiresReauth };
+
+  const parsed = linkUserMemberSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Data penautan anggota tidak valid.",
+    };
+  }
+
+  try {
+    await userCredentialAdminService.updateMemberLink(parsed.data, guard.actor);
+    revalidatePath(`/admin/pengguna/${parsed.data.userId}`);
+    revalidatePath("/admin/anggota");
+    return { success: true };
+  } catch (err: unknown) {
+    return toActionErrorResult(err, "Gagal memperbarui tautan data anggota.");
   }
 }

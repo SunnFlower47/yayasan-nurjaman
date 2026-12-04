@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   Building2,
   Users,
+  UsersRound,
+  Briefcase,
 } from "lucide-react";
 import clsx from "clsx";
 import type { SystemPermissionCode } from "@/modules/auth";
@@ -29,6 +31,18 @@ const navItems: NavItem[] = [
     href: "/admin/profil-yayasan",
     icon: Building2,
     permission: "profile.view",
+  },
+  {
+    name: "Anggota",
+    href: "/admin/anggota",
+    icon: UsersRound,
+    permission: "members.view",
+  },
+  {
+    name: "Master Jabatan",
+    href: "/admin/jabatan",
+    icon: Briefcase,
+    permission: "positions.manage",
   },
   {
     name: "Pengguna",

@@ -34,7 +34,7 @@ model User {
   mustChangePassword Boolean    @default(false) @map("must_change_password")
   passwordChangedAt  DateTime   @default(now()) @map("password_changed_at") @db.Timestamptz(6)
   lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(6)
-  memberId           String?    @map("member_id") @db.Uuid
+  memberId           String?    @unique @map("member_id") @db.Uuid
   version            Int        @default(1)
   createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -50,6 +50,7 @@ model User {
   securityEvents         SecurityEvent[]
   uploadedMedia          MediaAsset[]
   updatedProfiles        FoundationProfile[]
+  member                 Member?                 @relation(fields: [memberId], references: [id], onDelete: Restrict)
 
   @@map("users")
 }

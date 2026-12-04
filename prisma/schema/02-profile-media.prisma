@@ -34,6 +34,8 @@ model MediaAsset {
   logoProfiles    FoundationProfile[] @relation("ProfileLogo")
   faviconProfiles FoundationProfile[] @relation("ProfileFavicon")
   heroProfiles    FoundationProfile[] @relation("ProfileHero")
+  memberPhotos    Member[]            @relation("MemberPhoto")
+  memberKtaPhotos Member[]            @relation("MemberKtaPhoto")
 
   @@index([sha256])
   @@index([uploadedBy])
@@ -98,4 +100,27 @@ model FoundationSocialLink {
 
   @@index([sortOrder])
   @@map("foundation_social_links")
+}
+
+enum SequenceScope {
+  JOURNAL
+  TRANSACTION
+  MEMBER
+  WHT_SLIP
+
+  @@map("sequence_scope")
+}
+
+model NumberSequence {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope     SequenceScope
+  year      Int?
+  prefix    String?       @db.Text
+  nextValue BigInt        @default(1) @map("next_value")
+  padLength Int           @default(5) @map("pad_length") @db.SmallInt
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([scope, year])
+  @@map("number_sequences")
 }

@@ -8,6 +8,7 @@ export type {
   UserListQuery,
   UserSummaryItem,
   PaginatedUsersResult,
+  LinkableMemberOption,
   UserDetailRecord,
   RoleMatrixItem,
   PermissionCatalogItem,
@@ -21,10 +22,12 @@ export {
   updateUserSchema,
   toggleUserStatusSchema,
   updateRolePermissionsSchema,
+  linkUserMemberSchema,
   type CreateUserInput,
   type UpdateUserInput,
   type ToggleUserStatusInput,
   type UpdateRolePermissionsInput,
+  type LinkUserMemberInput,
 } from "./schemas/user-schemas";
 
 export { generateTemporaryPassword } from "./lib/temp-password";
@@ -51,6 +54,7 @@ export {
   createUserAction,
   updateUserAction,
   toggleUserStatusAction,
+  updateUserMemberLinkAction,
 } from "./actions/user-mutations.action";
 export {
   resetUserPasswordAction,

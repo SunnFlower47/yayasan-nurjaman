@@ -131,6 +131,28 @@ export class UserCredentialAdminService {
     });
     return count;
   }
+
+  async updateMemberLink(
+    params: { userId: string; version: number; memberId: string | null },
+    actor: UserActorContext
+  ): Promise<void> {
+    const before = await userAdminReadRepository.findDetailById(params.userId);
+    if (!before) throw new NotFoundError("Akun pengguna tidak ditemukan.");
+
+    await userAdminRepository.updateMemberLink(params);
+
+    await writeAudit({
+      actorUserId: actor.actorUserId,
+      action: params.memberId ? "users.link_member" : "users.unlink_member",
+      entityType: "users",
+      entityId: params.userId,
+      before: { memberId: before.memberId },
+      after: { memberId: params.memberId },
+      ip: actor.ip,
+      userAgent: actor.userAgent,
+      requestId: actor.requestId,
+    });
+  }
 }
 
 export const userCredentialAdminService = new UserCredentialAdminService();

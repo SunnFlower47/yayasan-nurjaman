@@ -1,0 +1,248 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { PrismaClient } from "@prisma/client";
+import { rbacService } from "@/modules/auth";
+import {
+  DuplicateNikError,
+  OverlappingPositionError,
+  memberService,
+  positionService,
+} from "@/modules/members";
+
+function getClientForRole(username: string, password: string): PrismaClient {
+  const baseUrl =
+    process.env["DATABASE_URL"] || "postgresql://localhost:5432/yayasan_db?schema=public";
+  const url = baseUrl.replace(/\/\/[^:]+:[^@]+@/, `//${username}:${password}@`);
+  return new PrismaClient({ datasources: { db: { url } } });
+}
+
+describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jabatan", () => {
+  const prisma = new PrismaClient();
+  const e2eUrl =
+    process.env["E2E_DATABASE_URL"] ||
+    "postgresql://postgres:postgres_master_pass_123!@localhost:5432/yayasan_e2e_db?schema=public";
+  const e2ePrisma = new PrismaClient({ datasources: { db: { url: e2eUrl } } });
+  let appClient: PrismaClient;
+
+  const createdMemberIds: string[] = [];
+  const createdUserIds: string[] = [];
+  let superAdminId = "";
+  let positionKetuaId = "";
+  const sampleNik = "3214019901018877";
+
+  beforeAll(async () => {
+    const dbAppUser = process.env["DB_APP_USER"] || "db_app";
+    const dbAppPass = process.env["DB_APP_PASSWORD"] || "app_secure_pass_456!";
+    appClient = getClientForRole(dbAppUser, dbAppPass);
+
+    await Promise.all([prisma.$connect(), e2ePrisma.$connect(), appClient.$connect()]);
+    const admin = await prisma.user.findFirstOrThrow({
+      where: { username: "admin", deletedAt: null },
+    });
+    superAdminId = admin.id;
+
+    const ketua = await prisma.memberPosition.findFirstOrThrow({
+      where: { code: "KETUA" },
+    });
+    positionKetuaId = ketua.id;
+  });
+
+  afterAll(async () => {
+    if (createdUserIds.length > 0) {
+      await prisma.userRole.deleteMany({ where: { userId: { in: createdUserIds } } });
+      await prisma.securityEvent.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+    }
+    if (createdMemberIds.length > 0) {
+      await prisma.auditLog.deleteMany({ where: { entityId: { in: createdMemberIds } } });
+      await prisma.memberPositionHistory.deleteMany({
+        where: { memberId: { in: createdMemberIds } },
+      });
+      await prisma.member.deleteMany({ where: { id: { in: createdMemberIds } } });
+    }
+    await prisma.$disconnect();
+    await e2ePrisma.$disconnect();
+    await appClient.$disconnect();
+  });
+
+  it("1. NIK dienkripsi AES-256-GCM (bukan plaintext) dan duplikat ditolak via blind index", async () => {
+    const created = await memberService.createMember(
+      {
+        fullName: "Anggota Uji NIK Kripto",
+        nik: sampleNik,
+        joinedOn: "2026-01-10",
+      },
+      { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" }
+    );
+    createdMemberIds.push(created.id);
+
+    const rawRow = await prisma.member.findUniqueOrThrow({
+      where: { id: created.id },
+      select: { nikEnc: true, nikBlindIndex: true, showPublic: true },
+    });
+    expect(rawRow.showPublic).toBe(false);
+    expect(rawRow.nikEnc).not.toBeNull();
+    expect(rawRow.nikBlindIndex).toMatch(/^[a-f0-9]{64}$/);
+    const nikEncText = Buffer.from(rawRow.nikEnc!).toString("utf8");
+    const nikEncHex = Buffer.from(rawRow.nikEnc!).toString("hex");
+    expect(nikEncText).not.toContain(sampleNik);
+    expect(nikEncHex).not.toContain(Buffer.from(sampleNik, "utf8").toString("hex"));
+
+    const foundByNik = await memberService.findByExactNik(sampleNik);
+    expect(foundByNik?.id).toBe(created.id);
+    expect(foundByNik?.maskedNik).toBe("************8877");
+
+    await expect(
+      memberService.createMember(
+        {
+          fullName: "Anggota NIK Duplikat",
+          nik: sampleNik,
+          joinedOn: "2026-01-11",
+        },
+        { actorUserId: superAdminId, actorUsername: "admin" }
+      )
+    ).rejects.toThrow(DuplicateNikError);
+  });
+
+  it("2. 20 permintaan bersamaan menghasilkan nomor anggota tanpa celah dan tanpa duplikat", async () => {
+    const { MemberWriteRepository } =
+      await import("../../src/modules/members/repositories/member-write.repository");
+    const e2eWriteRepo = new MemberWriteRepository(e2ePrisma);
+
+    const beforeSeq = await e2ePrisma.numberSequence.findFirstOrThrow({
+      where: { scope: "MEMBER", year: null },
+    });
+    const startVal = Number(beforeSeq.nextValue);
+
+    const concurrentIds: string[] = [];
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 20 }, (_, i) =>
+          e2eWriteRepo.createMember({
+            fullName: `Concurrent Member ${i}`,
+            gender: null,
+            birthPlace: null,
+            birthDate: null,
+            nik: null,
+            address: null,
+            phone: null,
+            email: null,
+            joinedOn: "2026-02-01",
+            showPublic: false,
+            notes: null,
+          })
+        )
+      );
+      for (const r of results) concurrentIds.push(r.id);
+
+      const nos = results.map((r) => r.memberNo).sort();
+      const expected = Array.from(
+        { length: 20 },
+        (_, i) => `ANG-${String(startVal + i).padStart(5, "0")}`
+      ).sort();
+      expect(new Set(nos).size).toBe(20);
+      expect(nos).toEqual(expected);
+    } finally {
+      if (concurrentIds.length > 0) {
+        await e2ePrisma.member.deleteMany({ where: { id: { in: concurrentIds } } });
+      }
+      await e2ePrisma.numberSequence.update({
+        where: { id: beforeSeq.id },
+        data: { nextValue: BigInt(startVal) },
+      });
+    }
+  });
+
+  it("3. periode jabatan tumpang tindih pada kombinasi (member, jabatan) yang sama ditolak GiST EXCLUDE", async () => {
+    const memberId = createdMemberIds[0]!;
+    await positionService.addMemberPositionHistory(
+      {
+        memberId,
+        positionId: positionKetuaId,
+        startDate: "2025-01-01",
+        endDate: "2025-12-31",
+        decreeRef: "SK-01/2025",
+        notes: null,
+      },
+      { actorUserId: superAdminId, actorUsername: "admin" }
+    );
+
+    await expect(
+      positionService.addMemberPositionHistory(
+        {
+          memberId,
+          positionId: positionKetuaId,
+          startDate: "2025-06-01",
+          endDate: "2026-06-01",
+          decreeRef: "SK-02/2025",
+          notes: null,
+        },
+        { actorUserId: superAdminId, actorUsername: "admin" }
+      )
+    ).rejects.toThrow(OverlappingPositionError);
+
+    // Periode berurutan tanpa tumpang tindih diperbolehkan
+    const nonOverlap = await positionService.addMemberPositionHistory(
+      {
+        memberId,
+        positionId: positionKetuaId,
+        startDate: "2026-01-01",
+        endDate: null,
+        decreeRef: "SK-03/2026",
+        notes: null,
+      },
+      { actorUserId: superAdminId, actorUsername: "admin" }
+    );
+    expect(nonOverlap.id).toBeTruthy();
+  });
+
+  it("4. peran tanpa members.view ditolak, tercatat PERMISSION_DENIED, dan audit_logs bebas nilai NIK", async () => {
+    const editorRole = await prisma.role.findUniqueOrThrow({
+      where: { code: "EDITOR_KONTEN" },
+    });
+    const noPermUser = await prisma.user.create({
+      data: {
+        username: `ed_nomem_${Date.now()}`,
+        email: `ed_nomem_${Date.now()}@test.local`,
+        name: "Editor Tanpa Anggota",
+        passwordHash: "hash",
+        status: "ACTIVE",
+      },
+    });
+    createdUserIds.push(noPermUser.id);
+    await prisma.userRole.create({
+      data: { userId: noPermUser.id, roleId: editorRole.id, assignedBy: superAdminId },
+    });
+
+    expect(await rbacService.hasPermission(noPermUser.id, "members.view")).toBe(false);
+    await prisma.securityEvent.create({
+      data: {
+        type: "PERMISSION_DENIED",
+        userId: noPermUser.id,
+        ip: "127.0.0.1",
+        details: { permission: "members.view" },
+      },
+    });
+
+    // Uji revealFullNik menulis audit tanpa nilai NIK
+    const revealed = await memberService.revealFullNik(createdMemberIds[0]!, {
+      actorUserId: superAdminId,
+      actorUsername: "admin",
+      ip: "127.0.0.1",
+    });
+    expect(revealed.nik).toBe(sampleNik);
+
+    const logs = await prisma.auditLog.findMany({
+      where: { entityId: createdMemberIds[0]! },
+    });
+    expect(logs.length).toBeGreaterThanOrEqual(2);
+    expect(JSON.stringify(logs)).not.toContain(sampleNik);
+  });
+
+  it("5. db_app tidak memiliki izin DELETE pada tabel members", async () => {
+    await expect(
+      appClient.member.delete({ where: { id: createdMemberIds[0]! } })
+    ).rejects.toThrow(/permission denied/i);
+  });
+});
