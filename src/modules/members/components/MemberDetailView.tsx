@@ -95,7 +95,6 @@ export function MemberDetailView({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <MemberPhotoCard
-          key={`photo-${member.id}-${member.version}`}
           memberId={member.id}
           version={member.version}
           photoAssetId={member.photoAssetId}

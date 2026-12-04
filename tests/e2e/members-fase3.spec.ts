@@ -215,10 +215,13 @@ test.describe("E2E Fase 3: Manajemen Anggota, Enkripsi NIK, Foto Privat, KTA & C
     await expect(page.getByText(/Foto anggota tersimpan/i)).toBeVisible({
       timeout: 10000,
     });
+    await expect(page.getByText(/Tersimpan \(PRIVATE\)/i)).toBeVisible({
+      timeout: 10000,
+    });
 
-    const photoSrc = await page
-      .locator('img[alt="Foto anggota privat"]')
-      .getAttribute("src");
+    const photoLocator = page.locator('img[alt="Foto anggota privat"]');
+    await expect(photoLocator).toBeVisible();
+    const photoSrc = await photoLocator.getAttribute("src");
     expect(photoSrc).toMatch(/^\/admin\/media\/[0-9a-f-]{36}$/);
 
     // Verifikasi BENDAHARA (tanpa media.view & members.export) ditolak 403
