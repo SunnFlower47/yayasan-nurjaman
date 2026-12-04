@@ -15,6 +15,11 @@ export type {
 } from "./types";
 export type { UserRoleRecord } from "./repositories/rbac.repository";
 export type {
+  ActiveSessionSummary,
+  SessionWithUser,
+} from "./repositories/session.repository";
+export type { RecordSecurityEventParams } from "./repositories/security-event.repository";
+export type {
   RequirePermissionOptions,
   PermissionContext,
 } from "./helpers/require-permission";
@@ -26,6 +31,7 @@ export {
   changePasswordSchema,
   type ChangePasswordFormData,
 } from "./schemas/change-password.schema";
+export { reauthSchema, type ReauthInput } from "./schemas/reauth.schema";
 
 // Helper & Otorisasi Server
 export {
@@ -78,6 +84,7 @@ export {
   TwoFactorRepository,
 } from "./repositories/two-factor.repository";
 export { twoFactorService, TwoFactorService } from "./services/two-factor.service";
+export { securityEventRepository } from "./repositories/security-event.repository";
 
 // Server Actions
 export { loginAction, type LoginActionResult } from "./actions/login.action";
@@ -95,6 +102,10 @@ export {
   regenerateRecoveryAction,
   type RegenerateRecoveryActionResult,
 } from "./actions/regenerate-recovery.action";
+export {
+  reauthenticateAction,
+  type ReauthActionResult,
+} from "./actions/reauthenticate.action";
 
 // Komponen UI Form
 export { LoginForm } from "./components/LoginForm";

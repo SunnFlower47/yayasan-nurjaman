@@ -48,10 +48,11 @@ Perbandingan dilakukan tabel demi tabel, kolom demi kolom, dengan membaca kedua 
 
 **Kolom kritis yang diverifikasi**:
 
-| Kolom       | Tabel   | Di Draf          | Di DATABASE-SCHEMA.md | Status   |
-| :---------- | :------ | :--------------- | :-------------------- | :------- |
-| `username`  | `users` | ✓                | ✓ (baris 37)          | **Sama** |
-| `member_id` | `users` | ✓ (FK → members) | ✓                     | **Sama** |
+| Kolom       | Tabel   | Di Draf          | Di DATABASE-SCHEMA.md | Status                                                                              |
+| :---------- | :------ | :--------------- | :-------------------- | :---------------------------------------------------------------------------------- |
+| `username`  | `users` | ✓                | ✓ (baris 37)          | **Sama**                                                                            |
+| `member_id` | `users` | ✓ (FK → members) | ✓                     | **Sama**                                                                            |
+| `version`   | `users` | `v` (catatan)    | ✓                     | **Disesuaikan (Fase 2b)** — Kolom eksplisit untuk optimistic locking pembaruan akun |
 
 #### Keputusan Final Autentikasi: Auth Tipis Mandiri (ADR-011 DIPUTUSKAN)
 

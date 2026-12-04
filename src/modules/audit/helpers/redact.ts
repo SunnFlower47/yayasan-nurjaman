@@ -4,56 +4,84 @@
  * Mencegah data kredensial, rahasia, atau privasi tersimpan di basis data.
  */
 
-const SENSITIVE_KEY_PATTERNS = [
+const SAFE_ALLOWLIST = new Set([
+  "mustchangepassword",
+  "passwordpolicymet",
+  "passwordchangedat",
+  "passwordexpiresat",
+]);
+
+const SENSITIVE_KEY_DENYLIST = new Set([
   "password",
-  "password_hash",
   "passwordhash",
+  "newpassword",
+  "currentpassword",
+  "oldpassword",
+  "confirmpassword",
   "token",
   "rawtoken",
   "tokenhash",
   "secret",
   "secretkey",
+  "totpsecret",
+  "recoverycode",
+  "recoverycodes",
   "nik",
-  "rekening",
-  "nomor_rekening",
+  "accountnumber",
   "nomorrekening",
-  "credit_card",
+  "rekening",
   "creditcard",
   "pin",
   "cvv",
-  "two_factor_secret",
-];
+  "twofactorsecret",
+  "authsecret",
+  "encryptionkey",
+  "encryptionkeys",
+  "blindindexsecret",
+]);
 
-function isSensitiveKey(key: string): boolean {
-  const normalized = key.toLowerCase().replace(/[-_]/g, "");
-  return SENSITIVE_KEY_PATTERNS.some((pattern) => {
-    const normPattern = pattern.replace(/[-_]/g, "");
-    return normalized.includes(normPattern);
-  });
+const MAX_SAFE_STRING_LENGTH = 256;
+
+function normalizeKey(key: string): string {
+  return key.toLowerCase().replace(/[-_]/g, "");
 }
 
-export function redactSensitiveData(val: unknown): unknown {
+function isSensitiveKey(key: string): boolean {
+  const normalized = normalizeKey(key);
+  if (SAFE_ALLOWLIST.has(normalized)) {
+    return false;
+  }
+  return SENSITIVE_KEY_DENYLIST.has(normalized);
+}
+
+function redactValue(val: unknown): unknown {
   if (val === null || val === undefined) {
     return val;
   }
-
+  if (typeof val === "string" && val.length > MAX_SAFE_STRING_LENGTH) {
+    return `[STRING (length: ${val.length})]`;
+  }
   if (Array.isArray(val)) {
-    return val.map((item) => redactSensitiveData(item));
+    return val.map((item) => redactValue(item));
   }
-
   if (typeof val === "object") {
-    const redactedObj: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-      if (isSensitiveKey(k)) {
-        redactedObj[k] = "[REDACTED]";
-      } else if (typeof v === "object" && v !== null) {
-        redactedObj[k] = redactSensitiveData(v);
-      } else {
-        redactedObj[k] = v;
-      }
-    }
-    return redactedObj;
+    return redactObject(val as Record<string, unknown>);
   }
-
   return val;
+}
+
+function redactObject(obj: Record<string, unknown>): Record<string, unknown> {
+  const redactedObj: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (isSensitiveKey(k)) {
+      redactedObj[k] = "[REDACTED]";
+    } else {
+      redactedObj[k] = redactValue(v);
+    }
+  }
+  return redactedObj;
+}
+
+export function redactSensitiveData(val: unknown): unknown {
+  return redactValue(val);
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { requireUser, getUserRoles, getUserPermissions } from "@/modules/auth";
+import { foundationProfileService } from "@/modules/foundation-profile";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { AdminHeader } from "@/components/layout/AdminHeader";
 
@@ -19,9 +20,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     await requireUser();
   }
 
-  const [roles, permissions] = await Promise.all([
+  const [roles, permissions, foundationInfo] = await Promise.all([
     getUserRoles(sessionWithUser.user.id),
     getUserPermissions(sessionWithUser.user.id),
+    foundationProfileService.getPublicProfileInfo().catch(() => null),
   ]);
 
   return (
@@ -32,7 +34,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       >
         Lewati ke konten utama
       </a>
-      <AdminSidebar permissions={permissions} />
+      <AdminSidebar
+        permissions={permissions}
+        foundationName={foundationInfo?.name}
+        logoUrl={foundationInfo?.logoUrl}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader user={sessionWithUser.user} roles={roles} />
         <main

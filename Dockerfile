@@ -14,6 +14,7 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
 COPY prisma ./prisma
+RUN ln -sf ../migrations /app/prisma/schema/migrations || true
 RUN pnpm install --frozen-lockfile
 
 # ------------------------------------------------------------------------------
@@ -35,6 +36,10 @@ COPY . .
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://build_dummy:build_dummy@localhost:5432/build_dummy?schema=public"
+ENV AUTH_SECRET="build_dummy_auth_secret_min_32_characters_long!"
+ENV ENCRYPTION_KEY_ACTIVE_ID="k1"
+ENV ENCRYPTION_KEYS="k1:XSH9aj9tlmpITmISXrRFOd1yQB3H+DjEr/ZIFO9m3uc="
+ENV BLIND_INDEX_SECRET="build_dummy_blind_index_secret_key_32_chars!"
 RUN pnpm prisma generate || true
 RUN pnpm build
 
@@ -44,10 +49,11 @@ RUN pnpm build
 FROM base AS migrator
 COPY --from=deps /app/node_modules ./node_modules
 COPY prisma ./prisma
+RUN ln -sf ../migrations /app/prisma/schema/migrations || true
 COPY src ./src
 COPY tsconfig.json ./
 COPY package.json ./
-RUN ln -s ../migrations /app/prisma/schema/migrations
+# Migrations directory symlinked above
 ENV NODE_ENV=production
 CMD ["npx", "prisma", "migrate", "deploy"]
 
@@ -64,7 +70,9 @@ ENV HOSTNAME="0.0.0.0"
 
 # User non-root demi keamanan (UID 1001)
 RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
+    adduser --system --uid 1001 nextjs && \
+    mkdir -p /var/data/uploads_public /var/data/uploads_private && \
+    chown -R nextjs:nodejs /var/data
 
 # Salin aset publik dan output standalone
 COPY --from=builder /app/public ./public

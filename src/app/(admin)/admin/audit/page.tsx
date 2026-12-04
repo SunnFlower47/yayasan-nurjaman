@@ -203,9 +203,7 @@ export default async function AuditLogPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  await requirePermission("audit.view", {
-    redirectOnForbidden: "/admin?error=forbidden",
-  });
+  await requirePermission("audit.view", { httpForbidden: true });
 
   const resolved = await searchParams;
   const filter = parseAuditFilter(resolved);

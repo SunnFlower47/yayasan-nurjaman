@@ -61,8 +61,8 @@ describe("Integrasi RBAC dan Jejak Audit (PostgreSQL Asli)", () => {
 
   it("1. Super Admin memiliki izin resmi melalui tabel role_permissions basis data (tanpa bypass kode)", async () => {
     const hasAudit = await rbacService.hasPermission(superAdminId, "audit.view");
-    const hasUsers = await rbacService.hasPermission(superAdminId, "users.manage");
-    const hasRoles = await rbacService.hasPermission(superAdminId, "roles.manage");
+    const hasUsers = await rbacService.hasPermission(superAdminId, "users.update");
+    const hasRoles = await rbacService.hasPermission(superAdminId, "roles.update");
 
     expect(hasAudit).toBe(true);
     expect(hasUsers).toBe(true);
@@ -76,7 +76,8 @@ describe("Integrasi RBAC dan Jejak Audit (PostgreSQL Asli)", () => {
     expect(superAdminRole).not.toBeNull();
     const permCodes = superAdminRole!.rolePermissions.map((rp) => rp.permission.code);
     expect(permCodes).toContain("audit.view");
-    expect(permCodes).toContain("users.manage");
+    expect(permCodes).toContain("users.update");
+    expect(permCodes).toContain("users.manage_super_admin");
   });
 
   it("2. pengguna dengan dua peran mendapat gabungan izin kumulatif", async () => {
@@ -97,8 +98,8 @@ describe("Integrasi RBAC dan Jejak Audit (PostgreSQL Asli)", () => {
   });
 
   it("3. pengguna tanpa izin ditolak dan mencatat insiden PERMISSION_DENIED", async () => {
-    // testUserId tidak memiliki izin 'users.manage'
-    const canManage = await rbacService.hasPermission(testUserId, "users.manage");
+    // testUserId tidak memiliki izin 'users.update'
+    const canManage = await rbacService.hasPermission(testUserId, "users.update");
     expect(canManage).toBe(false);
 
     // Buat event PERMISSION_DENIED
@@ -107,7 +108,7 @@ describe("Integrasi RBAC dan Jejak Audit (PostgreSQL Asli)", () => {
         type: "PERMISSION_DENIED",
         userId: testUserId,
         ip: "127.0.0.1",
-        details: { permission: "users.manage" },
+        details: { permission: "users.update" },
       },
     });
 
@@ -120,7 +121,7 @@ describe("Integrasi RBAC dan Jejak Audit (PostgreSQL Asli)", () => {
     });
 
     expect(event).not.toBeNull();
-    expect((event!.details as any)?.permission).toBe("users.manage");
+    expect((event!.details as any)?.permission).toBe("users.update");
   });
 
   it("4. writeAudit menulis catatan ke basis data dengan redaksi otomatis terhadap password_hash dan token", async () => {

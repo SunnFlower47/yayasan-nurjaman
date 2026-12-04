@@ -1,0 +1,101 @@
+enum StorageBackend {
+  LOCAL
+  S3
+
+  @@map("storage_backend")
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+
+  @@map("media_visibility")
+}
+
+model MediaAsset {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storageBackend StorageBackend  @default(LOCAL) @map("storage_backend")
+  bucket         String?         @db.Text
+  storageKey     String          @unique @map("storage_key") @db.Text
+  originalName   String          @map("original_name") @db.Text
+  mime           String          @db.Text
+  sizeBytes      BigInt          @map("size_bytes")
+  sha256         String          @db.Text
+  visibility     MediaVisibility @default(PUBLIC)
+  width          Int?
+  height         Int?
+  altText        String?         @map("alt_text") @db.Text
+  uploadedBy     String          @map("uploaded_by") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(6)
+
+  uploader        User                @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+  logoProfiles    FoundationProfile[] @relation("ProfileLogo")
+  faviconProfiles FoundationProfile[] @relation("ProfileFavicon")
+  heroProfiles    FoundationProfile[] @relation("ProfileHero")
+
+  @@index([sha256])
+  @@index([uploadedBy])
+  @@index([visibility])
+  @@map("media_assets")
+}
+
+model FoundationProfile {
+  id             Int       @id @default(1) @db.SmallInt
+  name           String    @db.Text
+  shortName      String?   @map("short_name") @db.Text
+  tagline        String?   @db.Text
+  description    String    @db.Text
+  history        String?   @db.Text
+  vision         String?   @db.Text
+  logoAssetId    String?   @map("logo_asset_id") @db.Uuid
+  faviconAssetId String?   @map("favicon_asset_id") @db.Uuid
+  heroAssetId    String?   @map("hero_asset_id") @db.Uuid
+  address        String    @db.Text
+  mapUrl         String?   @map("map_url") @db.Text
+  phone          String?   @db.Text
+  email          String?   @db.Text
+  deedNo         String?   @map("deed_no") @db.Text
+  deedDate       DateTime? @map("deed_date") @db.Date
+  decreeNo       String?   @map("decree_no") @db.Text
+  decreeDate     DateTime? @map("decree_date") @db.Date
+  letterheadNote String?   @map("letterhead_note") @db.Text
+  version        Int       @default(1)
+  updatedBy      String    @map("updated_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updater      User        @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+  logoAsset    MediaAsset? @relation("ProfileLogo", fields: [logoAssetId], references: [id], onDelete: SetNull)
+  faviconAsset MediaAsset? @relation("ProfileFavicon", fields: [faviconAssetId], references: [id], onDelete: SetNull)
+  heroAsset    MediaAsset? @relation("ProfileHero", fields: [heroAssetId], references: [id], onDelete: SetNull)
+
+  @@index([updatedBy])
+  @@map("foundation_profile")
+}
+
+model FoundationMission {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  text      String   @db.Text
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([sortOrder])
+  @@map("foundation_missions")
+}
+
+model FoundationSocialLink {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  platform  String   @db.Text
+  url       String   @db.Text
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([sortOrder])
+  @@map("foundation_social_links")
+}

@@ -16,12 +16,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgres:17.2-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_master_pass_123!
+          POSTGRES_DB: yayasan_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d yayasan_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://test:test@localhost:5432/test?schema=public
-      NEXTAUTH_SECRET: ci-temporary-secret-for-build-validation-32chars
-      ENCRYPTION_SECRET: ci-temporary-encryption-key-32chars-long
+      DATABASE_URL: postgresql://postgres:postgres_master_pass_123!@localhost:5432/yayasan_db?schema=public
+      DB_MIGRATOR_USER: db_migrator
+      DB_MIGRATOR_PASSWORD: migrator_secure_pass_123!
+      DB_APP_USER: db_app
+      DB_APP_PASSWORD: app_secure_pass_456!
+      AUTH_SECRET: ci-temporary-auth-secret-for-build-validation-32chars
+      ENCRYPTION_KEY_ACTIVE_ID: k1
+      ENCRYPTION_KEYS: k1:XSH9aj9tlmpITmISXrRFOd1yQB3H+DjEr/ZIFO9m3uc=
+      BLIND_INDEX_SECRET: ci-temporary-blind-index-key-32chars-long
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_NAME: "Yayasan Nurjaman Bongas Purwakarta"
 
     steps:
       - name: Checkout Repository
@@ -30,7 +52,7 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 12.16.1
+          version: 12.18.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -41,8 +63,39 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Setup Linux Migrations Symlink
+        run: ln -sf ../migrations prisma/schema/migrations
+
+      - name: Initialize PostgreSQL Roles (Least Privilege)
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres_master_pass_123!
+          POSTGRES_USER: postgres
+          POSTGRES_DB: yayasan_db
+          DB_MIGRATOR_USER: db_migrator
+          DB_MIGRATOR_PASSWORD: migrator_secure_pass_123!
+          DB_APP_USER: db_app
+          DB_APP_PASSWORD: app_secure_pass_456!
+          DB_BACKUP_USER: db_backup
+          DB_BACKUP_PASSWORD: backup_secure_pass_789!
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          bash docker/postgres/init/01-init-roles.sh
+
+      - name: Run Prisma Migrations as Migrator
+        env:
+          DATABASE_URL: postgresql://db_migrator:migrator_secure_pass_123!@localhost:5432/yayasan_db?schema=public
+        run: pnpm prisma migrate deploy
+
+      - name: Seed Database
+        env:
+          DATABASE_URL: postgresql://db_migrator:migrator_secure_pass_123!@localhost:5432/yayasan_db?schema=public
+        run: pnpm db:seed
+
       - name: Scan Secrets & Leak Prevention
-        run: node scripts/scan-secrets.mjs
+        run: pnpm secrets:scan
 
       - name: Verify Architecture Layer Boundaries
         run: node scripts/check-layers.mjs
@@ -53,14 +106,14 @@ jobs:
       - name: TypeScript Typecheck
         run: pnpm typecheck
 
-      - name: Unit Tests
+      - name: Unit & Integration Tests
         run: pnpm test
 
       - name: Prettier Format Check
         run: pnpm format:check
 
-      - name: Generate Prisma Client (Dry Run)
-        run: pnpm prisma generate
+      - name: Production Security Audit
+        run: pnpm audit --prod
 
       - name: Build Next.js Application
         run: pnpm build

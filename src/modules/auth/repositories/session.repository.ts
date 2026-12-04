@@ -17,6 +17,18 @@ export interface CreateSessionParams {
 
 export type SessionWithUser = Session & { user: User };
 
+export interface ActiveSessionSummary {
+  id: string;
+  createdAt: Date;
+  lastSeenAt: Date;
+  idleExpiresAt: Date;
+  absoluteExpiresAt: Date;
+  ip: string | null;
+  userAgent: string | null;
+  mfaVerifiedAt: Date | null;
+  reauthAt: Date | null;
+}
+
 export class SessionRepository {
   async create(params: CreateSessionParams): Promise<Session> {
     return db.session.create({
@@ -130,6 +142,49 @@ export class SessionRepository {
         reauthAt: new Date(),
       },
     });
+  }
+
+  async listActiveByUser(userId: string): Promise<ActiveSessionSummary[]> {
+    const now = new Date();
+    return db.session.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        absoluteExpiresAt: { gt: now },
+        idleExpiresAt: { gt: now },
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        lastSeenAt: true,
+        idleExpiresAt: true,
+        absoluteExpiresAt: true,
+        ip: true,
+        userAgent: true,
+        mfaVerifiedAt: true,
+        reauthAt: true,
+      },
+      orderBy: { lastSeenAt: "desc" },
+    });
+  }
+
+  async revokeByIdForUser(
+    sessionId: string,
+    userId: string,
+    reason: string
+  ): Promise<number> {
+    const result = await db.session.updateMany({
+      where: {
+        id: sessionId,
+        userId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+        revokedReason: reason,
+      },
+    });
+    return result.count;
   }
 }
 

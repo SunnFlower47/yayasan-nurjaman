@@ -30,6 +30,7 @@ Dokumen ini memuat spesifikasi teknis lengkap, ruang lingkup, checklist keamanan
   - Uji penetrasi independen (_simulated grey-box penetration testing_): pengujian eskalasi hak akses, bypass maker-checker, fuzzer input.
   - Audit rekonsiliasi akuntansi akhir bersama akuntan yayasan.
   - Konfigurasi produksi: Docker Compose produksi, Caddy reverse proxy dengan TLS 1.3 otomatis, backup cron off-site.
+  - Evaluasi & Migrasi Framework Next.js 16: Pengujian ulang penanganan middleware Next.js 16, kompatibilitas dynamic server rendering, dan penataan CSP nonce/headers sesuai dokumentasi resmi sebelum rilis produksi.
   - Dokumentasi serah terima sistem dan buku panduan operasional pengurus.
 - **Checklist Keamanan**:
   - [ ] Seluruh temuan pentest berkategori High/Medium telah diselesaikan.

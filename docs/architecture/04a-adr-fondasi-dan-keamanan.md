@@ -72,6 +72,8 @@ Dokumen ini memuat Architectural Decision Records (ADR) nomor 001 s.d. 010 untuk
 - **Rekomendasi Tegas**: Menerapkan **Nonce-based CSP, HSTS 2 Tahun (`max-age=63072000`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, dan `X-Robots-Tag: noindex, nofollow` pada rute admin/API**.
 - **Addendum (Fase 1c — Nonce CSP Dinamis pada Halaman Interaktif)**:
   Halaman formulir interaktif Next.js yang membutuhkan hidrasi skrip (seperti `/masuk`, `/ganti-password`, `/admin`) wajib menggunakan rendering dinamis sisi server (`export const dynamic = "force-dynamic";`). Halaman yang di-prerender statis pada waktu build (`next build`) tidak dapat memperoleh nonce dinamis per-request dari middleware, yang menyebabkan browser memblokir skrip inline akibat ketidakcocokan nonce. Penerapan `force-dynamic` menjamin nonce acak selalu segar dan tersinkronisasi antara header CSP dan markup HTML respons.
+- **Addendum (Fase 2a — Eliminasi Sumber Eksternal https: dari img-src CSP)**:
+  Direktif `img-src` pada Content-Security-Policy diperketat dengan menghapus skema global `https:`. Gambar hanya diizinkan dimuat dari domain yang sama (`'self'`), data URI inline aman (`data:` untuk QR code TOTP 2FA), dan blob lokal (`blob:` untuk pratinjau unggahan klien). Penghapusan `https:` mencegah eksfiltrasi data atau pelacakan pengguna melalui image beacon eksternal tak tepercaya.
 - **Status**: **DIPUTUSKAN**.
 
 ---
