@@ -7,6 +7,7 @@ import { rbacService } from "@/modules/auth";
 import {
   DuplicateNikError,
   OverlappingPositionError,
+  memberCsvService,
   memberKtaService,
   memberService,
   positionService,
@@ -337,5 +338,73 @@ describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jaba
     const updatedDetail = await memberService.getMemberDetail(memberId);
     expect(updatedDetail.ktaStatus).toBe("ISSUED");
     expect(await memberService.countMembersWithoutKta()).toBe(beforeCount - 1);
+  });
+
+  it("7. Impor & Ekspor CSV: error log bebas NIK, duplikat tidak menimpa, ekspor menetralkan formula & tulis DATA_EXPORTED", async () => {
+    const newNik = "3214017707770002";
+    const badNik = "321401999999999"; // 15 digit -> galat validasi
+    const csvPayload = [
+      "full_name,gender,birth_place,birth_date,nik,address,phone,email,joined_on,kta_no,notes",
+      `"=SUM(1,2) Impor Uji",L,Purwakarta,1988-02-02,${newNik},Bongas,0812111222,,2026-03-01,,Baris valid berawalan formula`,
+      `Duplikat NIK Eksisting,P,Bandung,,${sampleNik},,,,2026-03-02,,Harus ditolak tanpa menimpa`,
+      `NIK Salah Panjang,L,,,,${badNik},,,,2026-03-03,,Harus gagal validasi`,
+    ].join("\n");
+
+    const preview = await memberCsvService.previewMemberCsvImport({
+      csvText: csvPayload,
+      fileName: "uji-impor.csv",
+      actor: { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" },
+    });
+    expect(preview.totalRows).toBe(3);
+    expect(preview.validCount).toBe(1);
+    expect(preview.errorCount).toBe(2);
+
+    const execResult = await memberCsvService.confirmMemberCsvImport({
+      csvText: csvPayload,
+      fileName: "uji-impor.csv",
+      actor: { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" },
+    });
+    expect(execResult.successRows).toBe(1);
+    expect(execResult.failedRows).toBe(2);
+
+    const imported = await memberService.findByExactNik(newNik);
+    expect(imported).not.toBeNull();
+    if (imported) createdMemberIds.push(imported.id);
+
+    const dbErrors = await prisma.memberImportError.findMany({
+      where: { batchId: execResult.batchId },
+    });
+    expect(dbErrors).toHaveLength(2);
+    expect(JSON.stringify(dbErrors)).not.toContain(sampleNik);
+    expect(JSON.stringify(dbErrors)).not.toContain(badNik);
+
+    const maskedCsv = await memberCsvService.exportMembersCsv({
+      query: { search: "Impor Uji", status: "ALL", ktaStatus: "ALL" },
+      includeNik: false,
+      actor: { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" },
+    });
+    expect(maskedCsv).toContain("'=SUM(1,2) Impor Uji");
+    expect(maskedCsv).toContain("************0002");
+    expect(maskedCsv).not.toContain(newNik);
+
+    const fullNikCsv = await memberCsvService.exportMembersCsv({
+      query: { search: "Impor Uji", status: "ALL", ktaStatus: "ALL" },
+      includeNik: true,
+      actor: { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" },
+    });
+    expect(fullNikCsv).toContain(newNik);
+
+    const secEvents = await prisma.securityEvent.findMany({
+      where: { userId: superAdminId, type: "DATA_EXPORTED" },
+      orderBy: { occurredAt: "desc" },
+      take: 2,
+    });
+    expect(secEvents.length).toBeGreaterThanOrEqual(2);
+
+    await prisma.memberImportBatch.delete({ where: { id: execResult.batchId } });
+    await prisma.auditLog.deleteMany({ where: { entityId: execResult.batchId } });
+    await prisma.securityEvent.deleteMany({
+      where: { id: { in: secEvents.map((e) => e.id) } },
+    });
   });
 });

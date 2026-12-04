@@ -30,6 +30,14 @@ enum MemberStatus {
   @@map("member_status")
 }
 
+enum ImportBatchStatus {
+  RUNNING
+  DONE
+  FAILED
+
+  @@map("import_batch_status")
+}
+
 model MemberPosition {
   id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code            String           @unique @db.Text
@@ -103,4 +111,37 @@ model MemberPositionHistory {
   @@index([memberId])
   @@index([positionId])
   @@map("member_position_history")
+}
+
+model MemberImportBatch {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileName    String            @map("file_name") @db.Text
+  totalRows   Int               @map("total_rows")
+  successRows Int               @map("success_rows")
+  failedRows  Int               @map("failed_rows")
+  status      ImportBatchStatus @default(RUNNING)
+  createdBy   String            @map("created_by") @db.Uuid
+  finishedAt  DateTime?         @map("finished_at") @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator User                @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  errors  MemberImportError[]
+
+  @@index([createdBy, createdAt])
+  @@map("member_import_batches")
+}
+
+model MemberImportError {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId   String   @map("batch_id") @db.Uuid
+  rowNumber Int      @map("row_number")
+  field     String?  @db.Text
+  message   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  batch MemberImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@map("member_import_errors")
 }

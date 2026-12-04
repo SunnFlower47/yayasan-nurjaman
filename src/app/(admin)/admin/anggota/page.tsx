@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { hasPermission, requirePermission } from "@/modules/auth";
+import { hasPermission, reauthenticateAction, requirePermission } from "@/modules/auth";
 import {
   memberQuerySchema,
   memberService,
@@ -41,10 +41,21 @@ export default async function MembersPage({
     ? parsed.data
     : { status: "ALL" as const, ktaStatus: "ALL" as const, page: 1, pageSize: 15 };
 
-  const [result, positions, canCreate, notIssuedKtaCount] = await Promise.all([
+  const [
+    result,
+    positions,
+    canCreate,
+    canImport,
+    canExport,
+    canViewNik,
+    notIssuedKtaCount,
+  ] = await Promise.all([
     memberService.listMembers(filters),
     positionService.listPositions(),
     hasPermission(ctx.sessionWithUser.userId, "members.create"),
+    hasPermission(ctx.sessionWithUser.userId, "members.import"),
+    hasPermission(ctx.sessionWithUser.userId, "members.export"),
+    hasPermission(ctx.sessionWithUser.userId, "members.view_nik"),
     memberService.countMembersWithoutKta(),
   ]);
 
@@ -58,8 +69,9 @@ export default async function MembersPage({
         positionId: filters.positionId ?? "ALL",
         ktaStatus: filters.ktaStatus ?? "ALL",
       }}
-      canCreate={canCreate}
+      permissions={{ canCreate, canImport, canExport, canViewNik }}
       notIssuedKtaCount={notIssuedKtaCount}
+      onReauthenticate={reauthenticateAction}
     />
   );
 }

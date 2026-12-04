@@ -14,12 +14,12 @@ Dokumen ini memuat spesifikasi teknis lengkap, ruang lingkup, checklist keamanan
   - Fitur penyamaran data (_data masking_) untuk NIK dan kontak pada tabel umum.
   - Ekspor data anggota berizin khusus dengan pencatatan audit log otomatis. Default seluruh data anggota adalah non-publik (`show_public = false`).
 - **Checklist Keamanan**:
-  - [ ] Data NIK tersimpan terenkripsi di PostgreSQL.
-  - [ ] Penyamaran data NIK aktif secara default di antarmuka (`3201************`).
-  - [ ] Ekspor data dibatasi hanya untuk Sekretaris dan Super Admin.
+  - [x] Data NIK tersimpan terenkripsi di PostgreSQL.
+  - [x] Penyamaran data NIK aktif secara default di antarmuka (`3201************`).
+  - [x] Ekspor data dibatasi hanya untuk Sekretaris dan Super Admin.
 - **Checklist Pengujian Kasus Negatif**:
-  - [ ] Percobaan injeksi SQL melalui parameter filter/search ditolak Prisma parameterized query.
-  - [ ] Permintaan pembukaan data NIK tanpa izin khusus ditolak (403).
+  - [x] Percobaan injeksi SQL melalui parameter filter/search ditolak Prisma parameterized query.
+  - [x] Permintaan pembukaan data NIK tanpa izin khusus ditolak (403).
 
 ---
 

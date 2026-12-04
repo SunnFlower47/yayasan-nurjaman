@@ -148,6 +148,32 @@ export class MemberReadRepository {
     });
   }
 
+  async findAllForExport(query: MemberListQuery) {
+    const where = buildMemberWhere(query);
+    return db.member.findMany({
+      where,
+      orderBy: [{ memberNo: "asc" }],
+      take: 10000,
+      select: {
+        ...MEMBER_SUMMARY_SELECT,
+        birthPlace: true,
+        birthDate: true,
+        address: true,
+      },
+    });
+  }
+
+  async findAllForPrint(query: MemberListQuery): Promise<MemberSummaryItem[]> {
+    const where = buildMemberWhere(query);
+    const rows = await db.member.findMany({
+      where,
+      orderBy: [{ memberNo: "asc" }],
+      take: 5000,
+      select: MEMBER_SUMMARY_SELECT,
+    });
+    return rows.map(mapMemberToSummary);
+  }
+
   async findEncryptedNikRow(
     memberId: string
   ): Promise<{ id: string; memberNo: string; nikEnc: Uint8Array | null } | null> {

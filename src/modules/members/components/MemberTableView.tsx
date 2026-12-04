@@ -2,11 +2,16 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IdCard, Plus, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable } from "@/components/shared/DataTable";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import {
+  ReauthDialog,
+  type ReauthenticateHandler,
+} from "@/components/shared/ReauthDialog";
+import { checkExportNikReauthAction } from "../actions/member-csv.action";
 import { searchMemberByNikAction } from "../actions/member-nik.action";
 import type {
   MemberPositionItem,
@@ -15,14 +20,21 @@ import type {
 } from "../types";
 import { MEMBER_TABLE_COLUMNS } from "./member-table-columns";
 import { MemberFilterBar } from "./MemberFilterBar";
+import { MemberToolbarActions } from "./MemberToolbarActions";
 import { CreateMemberDialog } from "./CreateMemberDialog";
 
 interface MemberTableViewProps {
   result: PaginatedMembersResult;
   positions: MemberPositionItem[];
   filters: { search: string; status: string; positionId: string; ktaStatus: string };
-  canCreate: boolean;
+  permissions: {
+    canCreate: boolean;
+    canImport: boolean;
+    canExport: boolean;
+    canViewNik: boolean;
+  };
   notIssuedKtaCount: number;
+  onReauthenticate: ReauthenticateHandler;
 }
 
 function buildMembersUrl(
@@ -54,8 +66,9 @@ export function MemberTableView({
   result,
   positions,
   filters,
-  canCreate,
+  permissions,
   notIssuedKtaCount,
+  onReauthenticate,
 }: MemberTableViewProps) {
   const router = useRouter();
   const [search, setSearch] = useState(filters.search);
@@ -63,6 +76,7 @@ export function MemberTableView({
   const [nikMatches, setNikMatches] = useState<MemberSummaryItem[] | null>(null);
   const [nikFeedback, setNikFeedback] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [reauthOpen, setReauthOpen] = useState(false);
 
   function pushQuery(
     next: Partial<{
@@ -96,6 +110,29 @@ export function MemberTableView({
       setNikFeedback("Tidak ada anggota aktif yang cocok dengan NIK tersebut.");
   }
 
+  function triggerFullNikCsvDownload() {
+    const params = new URLSearchParams();
+    if (filters.search.trim()) params.set("search", filters.search.trim());
+    if (filters.status !== "ALL") params.set("status", filters.status);
+    if (filters.positionId !== "ALL") params.set("positionId", filters.positionId);
+    if (filters.ktaStatus !== "ALL") params.set("ktaStatus", filters.ktaStatus);
+    params.set("includeNik", "true");
+    window.location.assign(`/admin/anggota/ekspor?${params.toString()}`);
+  }
+
+  async function handleExportWithNik() {
+    const check = await checkExportNikReauthAction();
+    if (check.requiresReauth) {
+      setReauthOpen(true);
+      return;
+    }
+    if (!check.success) {
+      setNikFeedback(check.error ?? "Tidak diizinkan mengekspor NIK.");
+      return;
+    }
+    triggerFullNikCsvDownload();
+  }
+
   const shownItems = nikMatches ?? result.items;
 
   return (
@@ -105,30 +142,22 @@ export function MemberTableView({
         description="Direktori anggota & pengurus internal terenkripsi (privasi non-publik secara bawaan)."
         icon={<UsersRound className="h-5 w-5" />}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                pushQuery({
-                  ktaStatus: filters.ktaStatus === "NOT_ISSUED" ? "ALL" : "NOT_ISSUED",
-                  page: 1,
-                })
-              }
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                filters.ktaStatus === "NOT_ISSUED"
-                  ? "border-amber-500 bg-amber-100 text-amber-900"
-                  : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-              }`}
-            >
-              <IdCard className="h-3.5 w-3.5" />
-              Belum Punya KTA: {notIssuedKtaCount}
-            </button>
-            {canCreate && (
-              <Button onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" /> Tambah Anggota
-              </Button>
-            )}
-          </div>
+          <MemberToolbarActions
+            filters={filters}
+            notIssuedKtaCount={notIssuedKtaCount}
+            canCreate={permissions.canCreate}
+            canImport={permissions.canImport}
+            canExport={permissions.canExport}
+            canViewNik={permissions.canViewNik}
+            onToggleNotIssued={() =>
+              pushQuery({
+                ktaStatus: filters.ktaStatus === "NOT_ISSUED" ? "ALL" : "NOT_ISSUED",
+                page: 1,
+              })
+            }
+            onCreate={() => setCreateOpen(true)}
+            onExportWithNik={() => void handleExportWithNik()}
+          />
         }
       />
 
@@ -199,6 +228,16 @@ export function MemberTableView({
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreated={() => router.refresh()}
+      />
+
+      <ReauthDialog
+        open={reauthOpen}
+        onClose={() => setReauthOpen(false)}
+        onReauthenticate={onReauthenticate}
+        onSuccess={async () => {
+          setReauthOpen(false);
+          triggerFullNikCsvDownload();
+        }}
       />
     </div>
   );

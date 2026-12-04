@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { computeNikBlindIndex, maskNik, normalizeNik } from "@/lib/crypto";
-import { updateMemberKtaSchema } from "@/modules/members";
+import {
+  buildCsvString,
+  generateMemberImportTemplateCsv,
+  parseCsvRecords,
+  sanitizeCsvCell,
+  updateMemberKtaSchema,
+} from "@/modules/members";
 
 describe("Unit Tests Fase 3a: Normalisasi, Blind Index, dan Masking NIK", () => {
   const sampleSecret = "unit-test-blind-index-secret-minimum-32-bytes";
@@ -60,5 +66,38 @@ describe("Unit Tests Fase 3a: Normalisasi, Blind Index, dan Masking NIK", () => 
       ktaIssuedOn: "",
     });
     expect(validNotIssued.success).toBe(true);
+  });
+
+  it("sanitizeCsvCell menetralkan formula injection dan buildCsvString aman untuk kutip/koma", () => {
+    expect(sanitizeCsvCell("=SUM(A1:A5)")).toBe("'=SUM(A1:A5)");
+    expect(sanitizeCsvCell("+cmd|'/C calc'!A0")).toBe("'+cmd|'/C calc'!A0");
+    expect(sanitizeCsvCell("-10+20")).toBe("'-10+20");
+    expect(sanitizeCsvCell("@SUM(1,2)")).toBe("'@SUM(1,2)");
+    expect(sanitizeCsvCell("\t=1")).toBe("'\t=1");
+    expect(sanitizeCsvCell(" =cmd")).toBe("' =cmd");
+    expect(sanitizeCsvCell("Budi, S.Pd.")).toBe("Budi, S.Pd.");
+
+    const csv = buildCsvString(
+      ["nama", "catatan"],
+      [
+        ["=1+1", 'Kutip "ganda", dan koma'],
+        ["Aman", "Baris\nkedua"],
+      ]
+    );
+    const parsed = parseCsvRecords(csv);
+    expect(parsed).toEqual([
+      ["nama", "catatan"],
+      ["'=1+1", 'Kutip "ganda", dan koma'],
+      ["Aman", "Baris\nkedua"],
+    ]);
+  });
+
+  it("generateMemberImportTemplateCsv tidak menyertakan member_no dan valid diparsing", () => {
+    const template = generateMemberImportTemplateCsv();
+    const parsed = parseCsvRecords(template);
+    expect(parsed[0]).not.toContain("member_no");
+    expect(parsed[0]).toContain("full_name");
+    expect(parsed[0]).toContain("joined_on");
+    expect(parsed.length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -34,13 +34,17 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       >
         Lewati ke konten utama
       </a>
-      <AdminSidebar
-        permissions={permissions}
-        foundationName={foundationInfo?.name}
-        logoUrl={foundationInfo?.logoUrl}
-      />
+      <div className="flex print:hidden">
+        <AdminSidebar
+          permissions={permissions}
+          foundationName={foundationInfo?.name}
+          logoUrl={foundationInfo?.logoUrl}
+        />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeader user={sessionWithUser.user} roles={roles} />
+        <div className="print:hidden">
+          <AdminHeader user={sessionWithUser.user} roles={roles} />
+        </div>
         <main
           id="main-content"
           tabIndex={-1}

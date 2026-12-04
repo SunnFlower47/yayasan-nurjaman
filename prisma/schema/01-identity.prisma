@@ -20,6 +20,7 @@ enum SecurityEventType {
   MFA_RESET
   BACKUP_DOWNLOADED
   RESTORE_STARTED
+  DATA_EXPORTED
 
   @@map("security_event_type")
 }
@@ -51,6 +52,7 @@ model User {
   uploadedMedia          MediaAsset[]
   updatedProfiles        FoundationProfile[]
   member                 Member?                 @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  memberImportBatches    MemberImportBatch[]
 
   @@map("users")
 }

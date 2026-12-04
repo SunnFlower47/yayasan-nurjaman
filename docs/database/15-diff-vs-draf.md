@@ -106,13 +106,14 @@ _(Hasil: 12 tabel Modul 1 identitas dan akses 100% SAMA persis dengan draf resmi
 
 **Kolom KTA yang diverifikasi**:
 
-| Kolom                | Tabel     | Di Draf       | Di DATABASE-SCHEMA.md | Status                                                                                 |
-| :------------------- | :-------- | :------------ | :-------------------- | :------------------------------------------------------------------------------------- |
-| `kta_no`             | `members` | ✓             | ✓ (baris 298)         | **Sama**                                                                               |
-| `kta_status`         | `members` | ✓             | ✓ (baris 299)         | **Sama**                                                                               |
-| `kta_issued_on`      | `members` | ✓             | ✓ (baris 300)         | **Sama**                                                                               |
-| `kta_photo_asset_id` | `members` | ✓             | ✓ (baris 301)         | **Sama**                                                                               |
-| `version`            | `members` | `v` (catatan) | ✓                     | **Disesuaikan (Fase 3a)** — Kolom eksplisit untuk optimistic locking pembaruan anggota |
+| Kolom                | Tabel                      | Di Draf       | Di DATABASE-SCHEMA.md | Status                                                                                                                         |
+| :------------------- | :------------------------- | :------------ | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| `kta_no`             | `members`                  | ✓             | ✓ (baris 298)         | **Sama**                                                                                                                       |
+| `kta_status`         | `members`                  | ✓             | ✓ (baris 299)         | **Sama**                                                                                                                       |
+| `kta_issued_on`      | `members`                  | ✓             | ✓ (baris 300)         | **Sama**                                                                                                                       |
+| `kta_photo_asset_id` | `members`                  | ✓             | ✓ (baris 301)         | **Sama**                                                                                                                       |
+| `version`            | `members`                  | `v` (catatan) | ✓                     | **Disesuaikan (Fase 3a)** — Kolom eksplisit untuk optimistic locking pembaruan anggota                                         |
+| `DATA_EXPORTED`      | `security_events` (`type`) | -             | -                     | **Ditambah (Fase 3c)** — Nilai enum `security_event_type` untuk pencatatan peristiwa keamanan ekspor data anggota sensitif/CSV |
 
 **Tabel tidak ada di draf** (dipindah ke Usulan Tambahan di file modul):
 

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { IdCard } from "lucide-react";
 import { Alert } from "@/components/shared/Alert";
-import { formatIsoDateOnly } from "../lib/member-helpers";
+import { formatIsoDateOnly } from "../lib/date-utils";
 import {
   removeMemberAssetAction,
   updateMemberKtaAction,

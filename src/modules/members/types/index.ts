@@ -90,3 +90,36 @@ export interface MemberMutationResult<T = undefined> {
   error?: string | undefined;
   requiresReauth?: boolean | undefined;
 }
+
+export interface SanitizedImportIssue {
+  rowNumber: number;
+  field: string | null;
+  message: string;
+}
+
+export interface ExecutedImportResult {
+  batchId: string;
+  totalRows: number;
+  successRows: number;
+  failedRows: number;
+  errors: SanitizedImportIssue[];
+}
+
+export interface CsvImportPreviewRow {
+  rowNumber: number;
+  fullName: string;
+  joinedOn: string;
+  maskedNik: string | null;
+  ktaNo: string | null;
+  valid: boolean;
+  errorMessage: string | null;
+}
+
+export interface CsvImportPreviewResult {
+  fileName: string;
+  totalRows: number;
+  validCount: number;
+  errorCount: number;
+  previewRows: CsvImportPreviewRow[];
+  errors: SanitizedImportIssue[];
+}
