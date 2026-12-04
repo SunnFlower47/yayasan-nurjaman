@@ -74,6 +74,10 @@ export class MemberService {
     return memberReadRepository.listMembers(query);
   }
 
+  async countMembersWithoutKta(): Promise<number> {
+    return memberReadRepository.countWithoutKta();
+  }
+
   async getMemberDetail(memberId: string): Promise<MemberDetailRecord> {
     const detail = await memberReadRepository.findDetailById(memberId);
     if (!detail) throw new NotFoundError("Data anggota tidak ditemukan.");

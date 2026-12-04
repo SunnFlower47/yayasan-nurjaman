@@ -142,6 +142,12 @@ export class MemberReadRepository {
     };
   }
 
+  async countWithoutKta(): Promise<number> {
+    return db.member.count({
+      where: { ktaStatus: "NOT_ISSUED", deletedAt: null },
+    });
+  }
+
   async findEncryptedNikRow(
     memberId: string
   ): Promise<{ id: string; memberNo: string; nikEnc: Uint8Array | null } | null> {

@@ -118,7 +118,7 @@ Laporan Posisi Keuangan, Aktivitas, Arus Kas, Perubahan Aset Neto, dashboard ana
 
 ### Fase 8: Manajemen Konten Admin (CMS) & Backup/Restore Sistem
 
-Editor Tiptap tersanitasi ketat, galeri magic bytes + StorageProvider, backup dump terenkripsi offline + offsite S3, restore verification drill.
+Editor Tiptap tersanitasi ketat, galeri magic bytes + StorageProvider + job pembersihan berkas fisik media yatim/_soft-deleted_, backup dump terenkripsi offline + offsite S3, restore verification drill.
 👉 _Spesifikasi lengkap: [`docs/master-plan/05-pelaporan-dan-cms.md`](file:///docs/master-plan/05-pelaporan-dan-cms.md#fase-8-manajemen-konten-admin-cms--backuprestore-sistem)_
 
 ### Fase 9: Website Publik, Transparansi & Optimasi SEO

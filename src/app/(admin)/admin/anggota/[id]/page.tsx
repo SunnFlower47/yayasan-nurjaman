@@ -29,15 +29,23 @@ export default async function MemberDetailPage({
     notFound();
   }
 
-  const [positions, canUpdate, canDelete, canViewNik, canManageKta, canUploadMedia] =
-    await Promise.all([
-      positionService.listPositions(),
-      hasPermission(ctx.sessionWithUser.userId, "members.update"),
-      hasPermission(ctx.sessionWithUser.userId, "members.delete"),
-      hasPermission(ctx.sessionWithUser.userId, "members.view_nik"),
-      hasPermission(ctx.sessionWithUser.userId, "kta.manage"),
-      hasPermission(ctx.sessionWithUser.userId, "media.upload"),
-    ]);
+  const [
+    positions,
+    canUpdate,
+    canDelete,
+    canViewNik,
+    canManageKta,
+    canUploadMedia,
+    canViewMedia,
+  ] = await Promise.all([
+    positionService.listPositions(),
+    hasPermission(ctx.sessionWithUser.userId, "members.update"),
+    hasPermission(ctx.sessionWithUser.userId, "members.delete"),
+    hasPermission(ctx.sessionWithUser.userId, "members.view_nik"),
+    hasPermission(ctx.sessionWithUser.userId, "kta.manage"),
+    hasPermission(ctx.sessionWithUser.userId, "media.upload"),
+    hasPermission(ctx.sessionWithUser.userId, "media.view"),
+  ]);
 
   return (
     <MemberDetailView
@@ -49,6 +57,7 @@ export default async function MemberDetailPage({
         canViewNik,
         canManageKta,
         canUploadMedia,
+        canViewMedia,
       }}
       onReauthenticate={reauthenticateAction}
     />

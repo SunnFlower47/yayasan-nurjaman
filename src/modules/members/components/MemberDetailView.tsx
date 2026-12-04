@@ -14,6 +14,8 @@ import {
 import { softDeleteMemberAction } from "../actions/member-mutations.action";
 import type { MemberDetailRecord, MemberPositionItem } from "../types";
 import { MemberEditForm } from "./MemberEditForm";
+import { MemberPhotoCard } from "./MemberPhotoCard";
+import { MemberKtaCard } from "./MemberKtaCard";
 import { MemberPositionHistoryPanel } from "./MemberPositionHistoryPanel";
 
 interface MemberDetailViewProps {
@@ -25,6 +27,7 @@ interface MemberDetailViewProps {
     canViewNik: boolean;
     canManageKta: boolean;
     canUploadMedia: boolean;
+    canViewMedia: boolean;
   };
   onReauthenticate: ReauthenticateHandler;
 }
@@ -89,6 +92,31 @@ export function MemberDetailView({
         onSaved={() => router.refresh()}
         onRequireReauth={(retry) => setPendingRetry(() => retry)}
       />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <MemberPhotoCard
+          key={`photo-${member.id}-${member.version}`}
+          memberId={member.id}
+          version={member.version}
+          photoAssetId={member.photoAssetId}
+          canUpload={permissions.canUpdate && permissions.canUploadMedia}
+          canViewMedia={permissions.canViewMedia}
+          onUpdated={() => router.refresh()}
+        />
+        <MemberKtaCard
+          key={`kta-${member.id}-${member.version}`}
+          memberId={member.id}
+          version={member.version}
+          ktaStatus={member.ktaStatus}
+          ktaNo={member.ktaNo}
+          ktaIssuedOn={member.ktaIssuedOn}
+          ktaPhotoAssetId={member.ktaPhotoAssetId}
+          canManageKta={permissions.canManageKta}
+          canUploadMedia={permissions.canUploadMedia}
+          canViewMedia={permissions.canViewMedia}
+          onUpdated={() => router.refresh()}
+        />
+      </div>
 
       <MemberPositionHistoryPanel
         memberId={member.id}

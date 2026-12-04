@@ -41,10 +41,11 @@ export default async function MembersPage({
     ? parsed.data
     : { status: "ALL" as const, ktaStatus: "ALL" as const, page: 1, pageSize: 15 };
 
-  const [result, positions, canCreate] = await Promise.all([
+  const [result, positions, canCreate, notIssuedKtaCount] = await Promise.all([
     memberService.listMembers(filters),
     positionService.listPositions(),
     hasPermission(ctx.sessionWithUser.userId, "members.create"),
+    memberService.countMembersWithoutKta(),
   ]);
 
   return (
@@ -58,6 +59,7 @@ export default async function MembersPage({
         ktaStatus: filters.ktaStatus ?? "ALL",
       }}
       canCreate={canCreate}
+      notIssuedKtaCount={notIssuedKtaCount}
     />
   );
 }

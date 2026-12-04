@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { computeNikBlindIndex, maskNik, normalizeNik } from "@/lib/crypto";
+import { updateMemberKtaSchema } from "@/modules/members";
 
 describe("Unit Tests Fase 3a: Normalisasi, Blind Index, dan Masking NIK", () => {
   const sampleSecret = "unit-test-blind-index-secret-minimum-32-bytes";
@@ -29,5 +30,35 @@ describe("Unit Tests Fase 3a: Normalisasi, Blind Index, dan Masking NIK", () => 
     expect(maskNik("3201123456789012")).toBe("************9012");
     expect(maskNik(null)).toBeNull();
     expect(maskNik(undefined)).toBeNull();
+  });
+
+  it("updateMemberKtaSchema mewajibkan ktaIssuedOn ketika status ISSUED", () => {
+    const validUuid = "11111111-1111-4111-8111-111111111111";
+    const missingDate = updateMemberKtaSchema.safeParse({
+      memberId: validUuid,
+      version: 1,
+      ktaStatus: "ISSUED",
+      ktaNo: "KTA-001",
+      ktaIssuedOn: "",
+    });
+    expect(missingDate.success).toBe(false);
+
+    const validIssued = updateMemberKtaSchema.safeParse({
+      memberId: validUuid,
+      version: 1,
+      ktaStatus: "ISSUED",
+      ktaNo: "KTA-001",
+      ktaIssuedOn: "2026-12-04",
+    });
+    expect(validIssued.success).toBe(true);
+
+    const validNotIssued = updateMemberKtaSchema.safeParse({
+      memberId: validUuid,
+      version: 1,
+      ktaStatus: "NOT_ISSUED",
+      ktaNo: "",
+      ktaIssuedOn: "",
+    });
+    expect(validNotIssued.success).toBe(true);
   });
 });

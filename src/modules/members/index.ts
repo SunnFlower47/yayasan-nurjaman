@@ -29,6 +29,12 @@ export {
   endPositionHistorySchema,
   upsertPositionSchema,
 } from "./schemas/member-schemas";
+export {
+  memberAssetTargetSchema,
+  uploadMemberAssetMetaSchema,
+  removeMemberAssetSchema,
+  updateMemberKtaSchema,
+} from "./schemas/kta-schemas";
 
 export {
   OptimisticMemberConcurrencyError,
@@ -39,6 +45,7 @@ export {
 } from "./repositories/member-write.repository";
 
 export { memberService, MemberService } from "./services/member.service";
+export { memberKtaService, MemberKtaService } from "./services/member-kta.service";
 export { positionService, PositionService } from "./services/position.service";
 
 export {
@@ -46,6 +53,11 @@ export {
   updateMemberAction,
   softDeleteMemberAction,
 } from "./actions/member-mutations.action";
+export {
+  uploadMemberAssetAction,
+  removeMemberAssetAction,
+  updateMemberKtaAction,
+} from "./actions/member-kta.action";
 export {
   addPositionHistoryAction,
   endPositionHistoryAction,

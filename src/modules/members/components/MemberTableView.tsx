@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, UsersRound } from "lucide-react";
+import { IdCard, Plus, UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable } from "@/components/shared/DataTable";
 import { Button } from "@/components/shared/Button";
@@ -14,6 +14,7 @@ import type {
   PaginatedMembersResult,
 } from "../types";
 import { MEMBER_TABLE_COLUMNS } from "./member-table-columns";
+import { MemberFilterBar } from "./MemberFilterBar";
 import { CreateMemberDialog } from "./CreateMemberDialog";
 
 interface MemberTableViewProps {
@@ -21,6 +22,7 @@ interface MemberTableViewProps {
   positions: MemberPositionItem[];
   filters: { search: string; status: string; positionId: string; ktaStatus: string };
   canCreate: boolean;
+  notIssuedKtaCount: number;
 }
 
 function buildMembersUrl(
@@ -53,6 +55,7 @@ export function MemberTableView({
   positions,
   filters,
   canCreate,
+  notIssuedKtaCount,
 }: MemberTableViewProps) {
   const router = useRouter();
   const [search, setSearch] = useState(filters.search);
@@ -102,71 +105,41 @@ export function MemberTableView({
         description="Direktori anggota & pengurus internal terenkripsi (privasi non-publik secara bawaan)."
         icon={<UsersRound className="h-5 w-5" />}
         actions={
-          canCreate ? (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" /> Tambah Anggota
-            </Button>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                pushQuery({
+                  ktaStatus: filters.ktaStatus === "NOT_ISSUED" ? "ALL" : "NOT_ISSUED",
+                  page: 1,
+                })
+              }
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                filters.ktaStatus === "NOT_ISSUED"
+                  ? "border-amber-500 bg-amber-100 text-amber-900"
+                  : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+              }`}
+            >
+              <IdCard className="h-3.5 w-3.5" />
+              Belum Punya KTA: {notIssuedKtaCount}
+            </button>
+            {canCreate && (
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" /> Tambah Anggota
+              </Button>
+            )}
+          </div>
         }
       />
 
       <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            pushQuery({ page: 1 });
-          }}
-          className="flex flex-wrap items-center gap-3"
-        >
-          <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
-            <input
-              type="search"
-              aria-label="Cari nama atau nomor anggota"
-              placeholder="Cari nama atau nomor (misal: ANG-00001)..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-md border border-stone-300 py-2 pl-9 pr-3 text-sm"
-            />
-          </div>
-          <select
-            aria-label="Filter status anggota"
-            value={filters.status}
-            onChange={(e) => pushQuery({ status: e.target.value, page: 1 })}
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700"
-          >
-            <option value="ALL">Semua Status</option>
-            <option value="ACTIVE">Aktif</option>
-            <option value="INACTIVE">Nonaktif</option>
-            <option value="RESIGNED">Mengundurkan Diri</option>
-          </select>
-          <select
-            aria-label="Filter jabatan"
-            value={filters.positionId}
-            onChange={(e) => pushQuery({ positionId: e.target.value, page: 1 })}
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700"
-          >
-            <option value="ALL">Semua Jabatan</option>
-            {positions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Filter status KTA"
-            value={filters.ktaStatus}
-            onChange={(e) => pushQuery({ ktaStatus: e.target.value, page: 1 })}
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700"
-          >
-            <option value="ALL">Semua KTA</option>
-            <option value="NOT_ISSUED">Belum Dibuat</option>
-            <option value="ISSUED">Sudah Terbit</option>
-          </select>
-          <Button type="submit" variant="secondary">
-            Terapkan
-          </Button>
-        </form>
+        <MemberFilterBar
+          search={search}
+          onSearchChange={setSearch}
+          filters={filters}
+          positions={positions}
+          onPushQuery={pushQuery}
+        />
 
         <form
           onSubmit={(e) => void handleNikSearch(e)}

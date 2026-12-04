@@ -1,9 +1,13 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { rbacService } from "@/modules/auth";
 import {
   DuplicateNikError,
   OverlappingPositionError,
+  memberKtaService,
   memberService,
   positionService,
 } from "@/modules/members";
@@ -25,6 +29,8 @@ describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jaba
 
   const createdMemberIds: string[] = [];
   const createdUserIds: string[] = [];
+  const createdMediaIds: string[] = [];
+  const createdPrivateKeys: string[] = [];
   let superAdminId = "";
   let positionKetuaId = "";
   const sampleNik = "3214019901018877";
@@ -60,6 +66,15 @@ describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jaba
         where: { memberId: { in: createdMemberIds } },
       });
       await prisma.member.deleteMany({ where: { id: { in: createdMemberIds } } });
+    }
+    if (createdMediaIds.length > 0) {
+      await prisma.auditLog.deleteMany({ where: { entityId: { in: createdMediaIds } } });
+      await prisma.mediaAsset.deleteMany({ where: { id: { in: createdMediaIds } } });
+    }
+    const privateDir =
+      process.env["UPLOAD_PRIVATE_DIR"] || path.join(process.cwd(), "uploads", "private");
+    for (const key of createdPrivateKeys) {
+      await fs.rm(path.join(privateDir, key), { force: true }).catch(() => undefined);
     }
     await prisma.$disconnect();
     await e2ePrisma.$disconnect();
@@ -244,5 +259,83 @@ describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jaba
     await expect(
       appClient.member.delete({ where: { id: createdMemberIds[0]! } })
     ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("6. Foto & KTA privat: unggah, penggantian hanya soft-delete media lama, dan hitung tanpa KTA", async () => {
+    const memberId = createdMemberIds[0]!;
+    const pngBuf = await sharp({
+      create: {
+        width: 16,
+        height: 16,
+        channels: 4,
+        background: { r: 16, g: 120, b: 80, alpha: 1 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const beforeCount = await memberService.countMembersWithoutKta();
+    expect(beforeCount).toBeGreaterThanOrEqual(1);
+
+    const detail1 = await memberService.getMemberDetail(memberId);
+    const first = await memberKtaService.uploadMemberAsset({
+      memberId,
+      version: detail1.version,
+      target: "PHOTO",
+      fileBuffer: pngBuf,
+      originalName: "foto-pertama.png",
+      declaredMime: "image/png",
+      actor: { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" },
+    });
+    createdMediaIds.push(first.assetId);
+
+    const firstAsset = await prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: first.assetId },
+    });
+    expect(firstAsset.visibility).toBe("PRIVATE");
+    createdPrivateKeys.push(firstAsset.storageKey);
+
+    const detail2 = await memberService.getMemberDetail(memberId);
+    const second = await memberKtaService.uploadMemberAsset({
+      memberId,
+      version: detail2.version,
+      target: "PHOTO",
+      fileBuffer: pngBuf,
+      originalName: "foto-kedua.png",
+      declaredMime: "image/png",
+      actor: { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" },
+    });
+    createdMediaIds.push(second.assetId);
+
+    const secondAsset = await prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: second.assetId },
+    });
+    createdPrivateKeys.push(secondAsset.storageKey);
+
+    const oldAssetAfterReplace = await prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: first.assetId },
+    });
+    expect(oldAssetAfterReplace.deletedAt).not.toBeNull();
+
+    const privateDir =
+      process.env["UPLOAD_PRIVATE_DIR"] || path.join(process.cwd(), "uploads", "private");
+    await expect(
+      fs.access(path.join(privateDir, firstAsset.storageKey))
+    ).resolves.toBeUndefined();
+
+    const detail3 = await memberService.getMemberDetail(memberId);
+    await memberKtaService.updateMemberKta(
+      {
+        memberId,
+        version: detail3.version,
+        ktaStatus: "ISSUED",
+        ktaNo: `KTA-INT-${Date.now()}`,
+        ktaIssuedOn: "2026-12-04",
+      },
+      { actorUserId: superAdminId, actorUsername: "admin", ip: "127.0.0.1" }
+    );
+    const updatedDetail = await memberService.getMemberDetail(memberId);
+    expect(updatedDetail.ktaStatus).toBe("ISSUED");
+    expect(await memberService.countMembersWithoutKta()).toBe(beforeCount - 1);
   });
 });
