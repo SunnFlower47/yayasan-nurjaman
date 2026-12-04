@@ -14,9 +14,9 @@
 	# Global: sembunyikan identitas server Caddy
 	header -Server
 
-	# Batasi ukuran request body (mencegah DoS)
+	# Batasi ukuran request body (mencegah DoS sambil memberi ruang batas validasi 5 MB + multipart)
 	request_body {
-		max_size 5MB
+		max_size 6MB
 	}
 
 	# 1. Jalur statis publik /uploads/* (Pemilik header: Caddy)

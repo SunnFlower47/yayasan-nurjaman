@@ -1,8 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, History, KeyRound, Shield } from "lucide-react";
+import {
+  LayoutDashboard,
+  History,
+  KeyRound,
+  Shield,
+  ShieldCheck,
+  Building2,
+  Users,
+} from "lucide-react";
 import clsx from "clsx";
 import type { SystemPermissionCode } from "@/modules/auth";
 
@@ -15,12 +24,38 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: "Ringkasan", href: "/admin", icon: LayoutDashboard },
+  {
+    name: "Profil Yayasan",
+    href: "/admin/profil-yayasan",
+    icon: Building2,
+    permission: "profile.view",
+  },
+  {
+    name: "Pengguna",
+    href: "/admin/pengguna",
+    icon: Users,
+    permission: "users.view",
+  },
+  {
+    name: "Peran & Izin",
+    href: "/admin/peran",
+    icon: ShieldCheck,
+    permission: "roles.view",
+  },
   { name: "Jejak Audit", href: "/admin/audit", icon: History, permission: "audit.view" },
   { name: "Keamanan 2FA", href: "/admin/keamanan", icon: Shield },
   { name: "Ganti Sandi", href: "/ganti-password", icon: KeyRound },
 ];
 
-export function AdminSidebar({ permissions = [] }: { permissions?: string[] }) {
+export function AdminSidebar({
+  permissions = [],
+  foundationName = "Yayasan Nurjaman",
+  logoUrl,
+}: {
+  permissions?: string[] | undefined;
+  foundationName?: string | undefined;
+  logoUrl?: string | null | undefined;
+}) {
   const pathname = usePathname();
 
   const visibleNavItems = navItems.filter((item) => {
@@ -32,15 +67,26 @@ export function AdminSidebar({ permissions = [] }: { permissions?: string[] }) {
     <aside className="flex min-h-screen w-64 shrink-0 flex-col justify-between border-r border-stone-200 bg-white">
       <div>
         <div className="flex items-center gap-3 border-b border-stone-100 px-6 py-5">
-          <div className="shadow-xs flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-800 text-white">
-            <Shield className="h-5 w-5" />
+          <div className="shadow-xs relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-800 text-white">
+            {logoUrl ? (
+              <Image
+                src={logoUrl}
+                alt="Logo"
+                fill
+                unoptimized={logoUrl.startsWith("/uploads/")}
+                className="object-contain p-1"
+                sizes="40px"
+              />
+            ) : (
+              <Shield className="h-5 w-5" />
+            )}
           </div>
-          <div>
-            <span className="block text-sm font-bold leading-tight text-stone-900">
-              Yayasan Nurjaman
+          <div className="min-w-0">
+            <span className="block truncate text-sm font-bold leading-tight text-stone-900">
+              {foundationName}
             </span>
             <span className="block text-xs font-medium text-stone-500">
-              Bongas Purwakarta
+              Panel Pengurus
             </span>
           </div>
         </div>
@@ -51,7 +97,9 @@ export function AdminSidebar({ permissions = [] }: { permissions?: string[] }) {
           </p>
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}

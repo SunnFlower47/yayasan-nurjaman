@@ -21,7 +21,7 @@ function buildCspHeader(nonce: string, isDev: boolean): string {
     "default-src 'self'",
     `script-src ${scriptDirectives}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
+    "img-src 'self' data: blob:",
     "font-src 'self' data: https://fonts.gstatic.com",
     "connect-src 'self'",
     "object-src 'none'",

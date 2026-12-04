@@ -203,3 +203,25 @@ pnpm admin:reset-2fa -- --username <username_pengurus>
 
 > [!IMPORTANT] **Penyimpanan Fisik Kode Pemulihan Super Admin**
 > 10 kode pemulihan darurat untuk akun Super Administrator **WAJIB dicetak secara fisik** dan disimpan di brankas dokumen resmi yayasan yang terkunci, terpisah dari perangkat komputer.
+
+---
+
+## 7. Prosedur Lupa Kata Sandi Pengurus (Tanpa Layanan Email)
+
+Sistem internal belum mengintegrasikan server SMTP/pengiriman email transaksional; oleh karena itu alur reset mandiri `password_reset_tokens` **sengaja dinonaktifkan** demi menghindari permukaan serangan reset tanpa verifikasi kanal luar (_out-of-band_).
+
+### 7.1 Reset Kata Sandi Melalui Panel Super Admin
+
+1. Pengurus yang lupa kata sandi menghubungi Super Administrator secara langsung (verifikasi identitas tatap muka atau panggilan resmi internal yayasan).
+2. Super Administrator membuka **Panel Pengurus → Pengguna → Detail Pengguna target**.
+3. Super Administrator mengklik **Reset Kata Sandi** dan menyelesaikan verifikasi step-up ulang (kata sandi + 6 digit kode TOTP dalam jendela 5 menit).
+4. Sistem membangkitkan kata sandi sementara acak kuat sekali lihat, menyimpan hash Argon2id baru, menetapkan `must_change_password = true`, serta **mencabut seluruh sesi login aktif** pengguna target.
+5. Super Administrator menyampaikan kata sandi sementara melalui saluran komunikasi privat aman; saat login berikutnya pengguna langsung dipaksa mengganti kata sandi sebelum mengakses panel admin.
+
+### 7.2 Reset Kata Sandi Super Administrator Tunggal (Break-Glass Database)
+
+Apabila seluruh Super Administrator kehilangan akses kata sandi sekaligus tanpa ada Super Admin lain yang dapat masuk:
+
+1. Operator server masuk melalui SSH ke host Docker produksi dan memeriksa nama pengguna target via PostgreSQL.
+2. Gunakan skrip pemeliharaan satu-kali atau jalankan `pnpm admin:reset-2fa -- --username <username>` bila kendala ada pada perangkat 2FA, atau reset sandi melalui container `migrate`/skrip Argon2id terenkripsi dengan menandai `must_change_password = true` dan mencabut seluruh sesi di `sessions`.
+3. Segera setelah berhasil masuk, ganti kata sandi sementara dan catat insiden pada laporan audit internal.

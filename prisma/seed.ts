@@ -2,6 +2,11 @@ import { PrismaClient } from "@prisma/client";
 import * as argon2 from "@node-rs/argon2";
 import { SYSTEM_PERMISSIONS } from "../src/modules/auth/permissions";
 import { validatePasswordPolicy, PASSWORD_MIN_LENGTH } from "../src/modules/auth";
+import {
+  syncFoundationProfile,
+  syncDefaultMissions,
+  syncDefaultSocialLinks,
+} from "./seeds/profile-seed";
 
 function getMigratorDatabaseUrl(): string {
   const envUrl = process.env["DATABASE_URL"] || "";
@@ -47,6 +52,10 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "roles.view",
       "settings.view",
       "settings.manage",
+      "profile.view",
+      "profile.update",
+      "media.view",
+      "media.upload",
       "audit.view",
     ],
   },
@@ -56,9 +65,14 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
     description: "Sekretaris Yayasan (perlu ditinjau pemilik)",
     permissions: [
       "users.view",
-      "users.manage",
+      "users.create",
+      "users.update",
       "roles.view",
       "settings.view",
+      "profile.view",
+      "profile.update",
+      "media.view",
+      "media.upload",
       "audit.view",
     ],
   },
@@ -78,9 +92,11 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
     code: "EDITOR_KONTEN",
     name: "Editor Konten",
     description: "Pengelola konten publikasi dan warta yayasan (perlu ditinjau pemilik)",
-    permissions: ["settings.view"],
+    permissions: ["settings.view", "profile.view", "media.view"],
   },
 ];
+
+const DEPRECATED_PERMISSION_CODES = ["users.manage", "users.assign_role", "roles.manage"];
 
 async function syncPermissions(): Promise<Map<string, string>> {
   console.log(`-> Menyinkronkan ${SYSTEM_PERMISSIONS.length} izin resmi...`);
@@ -98,6 +114,18 @@ async function syncPermissions(): Promise<Map<string, string>> {
     });
     permissionMap.set(record.code, record.id);
   }
+
+  // Bersihkan kode izin lama Fase 1c yang telah dipecah menjadi izin granular Fase 2b
+  const deprecatedPerms = await prisma.permission.findMany({
+    where: { code: { in: DEPRECATED_PERMISSION_CODES } },
+    select: { id: true },
+  });
+  if (deprecatedPerms.length > 0) {
+    const depIds = deprecatedPerms.map((p) => p.id);
+    await prisma.rolePermission.deleteMany({ where: { permissionId: { in: depIds } } });
+    await prisma.permission.deleteMany({ where: { id: { in: depIds } } });
+  }
+
   return permissionMap;
 }
 
@@ -158,7 +186,7 @@ function getValidatedAdminCredentials(): {
 async function createSuperAdmin(
   creds: { username: string; email: string; password: string },
   roleId: string
-): Promise<void> {
+): Promise<string> {
   console.log(`-> Menginisialisasi akun Super Admin baru: username='${creds.username}'`);
   const passwordHash = await argon2.hash(creds.password, {
     memoryCost: 65536,
@@ -185,9 +213,10 @@ async function createSuperAdmin(
   console.log(
     "   [BARU] Akun Super Admin berhasil dibuat (must_change_password = true)."
   );
+  return superAdminUser.id;
 }
 
-async function initSuperAdmin(superAdminRoleId: string): Promise<void> {
+async function initSuperAdmin(superAdminRoleId: string): Promise<string> {
   const existingRole = await prisma.userRole.findFirst({
     where: { roleId: superAdminRoleId },
     include: { user: true },
@@ -197,11 +226,11 @@ async function initSuperAdmin(superAdminRoleId: string): Promise<void> {
     console.log(
       `   [LEWATI] Akun Super Admin ('${existingRole.user.username}') sudah terdaftar.`
     );
-    return;
+    return existingRole.user.id;
   }
 
   const creds = getValidatedAdminCredentials();
-  await createSuperAdmin(creds, superAdminRoleId);
+  return createSuperAdmin(creds, superAdminRoleId);
 }
 
 async function main() {
@@ -211,7 +240,10 @@ async function main() {
   const superAdminRoleId = roleMap.get("SUPER_ADMIN");
 
   if (superAdminRoleId) {
-    await initSuperAdmin(superAdminRoleId);
+    const adminUserId = await initSuperAdmin(superAdminRoleId);
+    await syncFoundationProfile(prisma, adminUserId);
+    await syncDefaultMissions(prisma);
+    await syncDefaultSocialLinks(prisma);
   }
   console.log("=== [SEED BERHASIL SELESAI SECARA IDEMPOTEN] ===");
 }

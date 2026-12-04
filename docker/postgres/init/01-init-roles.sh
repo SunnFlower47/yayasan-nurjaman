@@ -5,7 +5,7 @@
 # ==============================================================================
 set -e
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+psql -v ON_ERROR_STOP=1 ${PGHOST:+--host "$PGHOST"} ${PGPORT:+--port "$PGPORT"} --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
     -- 1. Role Migrator: Pemilik skema public, punya hak DDL, bukan superuser
     DO \$\$
     BEGIN

@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
-import { requireUser, getUserRoles, getUserPermissions } from "@/modules/auth";
-import { Shield, Key, History, CheckCircle2 } from "lucide-react";
+import { requireUser, getUserRoles, getUserPermissions, can } from "@/modules/auth";
+import {
+  Shield,
+  ShieldCheck,
+  Key,
+  History,
+  CheckCircle2,
+  Building2,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -93,23 +101,76 @@ export default async function AdminDashboardPage() {
         <h2 className="mb-4 text-base font-semibold text-stone-900">
           Akses Cepat Pengurus
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Link
-            href="/admin/audit"
-            className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
-              <History className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-stone-900">
-                Jejak Audit Aktivitas
-              </p>
-              <p className="text-xs text-stone-500">
-                Periksa riwayat log aktivitas dan perubahan data sistem
-              </p>
-            </div>
-          </Link>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {can(permissions, "profile.view") && (
+            <Link
+              href="/admin/profil-yayasan"
+              className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-stone-900">Profil Yayasan</p>
+                <p className="text-xs text-stone-500">
+                  Identitas resmi, legalitas hukum, dan visi-misi
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {can(permissions, "users.view") && (
+            <Link
+              href="/admin/pengguna"
+              className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+                <Users className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-stone-900">Manajemen Pengguna</p>
+                <p className="text-xs text-stone-500">
+                  Kelola akun pengurus, peran, sandi sementara, dan 2FA
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {can(permissions, "roles.view") && (
+            <Link
+              href="/admin/peran"
+              className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-stone-900">Peran &amp; Izin</p>
+                <p className="text-xs text-stone-500">
+                  Atur matriks izin peran sistem secara transparan
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {can(permissions, "audit.view") && (
+            <Link
+              href="/admin/audit"
+              className="flex items-center gap-4 rounded-lg border border-stone-200 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+                <History className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-stone-900">
+                  Jejak Audit Aktivitas
+                </p>
+                <p className="text-xs text-stone-500">
+                  Periksa riwayat log aktivitas dan perubahan data sistem
+                </p>
+              </div>
+            </Link>
+          )}
 
           <Link
             href="/ganti-password"

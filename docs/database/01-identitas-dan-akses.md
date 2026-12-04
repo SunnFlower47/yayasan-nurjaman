@@ -37,6 +37,7 @@ erDiagram
 | `password_changed_at`  | timestamptz | Tidak | Waktu perubahan sandi terakhir                                                            |
 | `last_login_at`        | timestamptz | Ya    | Waktu login terakhir                                                                      |
 | `member_id`            | uuid        | Ya    | FK → members, unik. Menghubungkan akun login dengan data anggota                          |
+| `version`              | integer     | Tidak | Default 1. Optimistic locking saat pembaruan profil dan peran pengguna                    |
 
 _Catatan: SD, v. UQ username dan UQ email (parsial untuk yang belum dihapus). Login memakai username dan password (plus 2FA). Pesan galat login tetap generik agar username tidak bisa ditebak, dan rate limit dihitung per username dan per IP._
 

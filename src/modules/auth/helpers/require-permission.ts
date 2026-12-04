@@ -6,7 +6,7 @@
 
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { requireUser, type RequireUserOptions } from "./require-user";
 import { rbacService } from "../services/rbac.service";
 import { securityEventRepository } from "../repositories/security-event.repository";
@@ -18,6 +18,7 @@ import type { UserRoleRecord } from "../repositories/rbac.repository";
 
 export interface RequirePermissionOptions extends RequireUserOptions {
   redirectOnForbidden?: string | boolean | undefined;
+  httpForbidden?: boolean | undefined;
 }
 
 export interface PermissionContext {
@@ -74,6 +75,9 @@ export async function requirePermission(
   if (!allowed) {
     await recordPermissionDenied(userId, permissionCode);
 
+    if (options.httpForbidden) {
+      forbidden();
+    }
     if (options.redirectOnForbidden) {
       const target =
         typeof options.redirectOnForbidden === "string"

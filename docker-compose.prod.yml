@@ -57,6 +57,8 @@ services:
       - ENCRYPTION_KEY_ACTIVE_ID=${ENCRYPTION_KEY_ACTIVE_ID}
       - ENCRYPTION_KEYS=${ENCRYPTION_KEYS}
       - BLIND_INDEX_SECRET=${BLIND_INDEX_SECRET}
+      - UPLOAD_PUBLIC_DIR=/var/data/uploads_public
+      - UPLOAD_PRIVATE_DIR=/var/data/uploads_private
     volumes:
       - uploads_private:/var/data/uploads_private
       - uploads_public:/var/data/uploads_public

@@ -48,7 +48,7 @@ describe("Unit Tests: Layanan Otorisasi RBAC dan Jejak Audit", () => {
     it("helper can() menyaring izin UI dengan tepat", () => {
       const userPermissions = ["audit.view", "settings.view"];
       expect(can(userPermissions, "audit.view")).toBe(true);
-      expect(can(userPermissions, "users.manage")).toBe(false);
+      expect(can(userPermissions, "users.update")).toBe(false);
       expect(can({ permissions: userPermissions }, "settings.view")).toBe(true);
       expect(can(null, "audit.view")).toBe(false);
     });
@@ -93,6 +93,30 @@ describe("Unit Tests: Layanan Otorisasi RBAC dan Jejak Audit", () => {
       expect(list[0]?.["valid"]).toBe(true);
       expect(list[1]?.["secretKey"]).toBe("[REDACTED]");
       expect(list[1]?.["note"]).toBe("Aman");
+    });
+
+    it("mempertahankan kunci aman seperti mustChangePassword dan mencatat panjang string tak dikenal yang panjang", () => {
+      const longText = "a".repeat(300);
+      const payload = {
+        mustChangePassword: true,
+        passwordPolicyMet: true,
+        unknownField: "teks singkat",
+        longBio: longText,
+        nested: {
+          mustChangePassword: false,
+          nestedLong: longText,
+        },
+      };
+
+      const redacted = redactSensitiveData(payload) as Record<string, unknown>;
+      expect(redacted["mustChangePassword"]).toBe(true);
+      expect(redacted["passwordPolicyMet"]).toBe(true);
+      expect(redacted["unknownField"]).toBe("teks singkat");
+      expect(redacted["longBio"]).toBe("[STRING (length: 300)]");
+
+      const nested = redacted["nested"] as Record<string, unknown>;
+      expect(nested["mustChangePassword"]).toBe(false);
+      expect(nested["nestedLong"]).toBe("[STRING (length: 300)]");
     });
 
     it("writeAudit otomatis meredaksi before dan after sebelum disimpan ke basis data", async () => {

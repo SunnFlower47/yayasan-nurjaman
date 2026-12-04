@@ -14,7 +14,13 @@ import {
 } from "../../src/modules/auth/helpers/token";
 import { encryptColumn } from "../../src/lib/crypto";
 
-const prisma = new PrismaClient();
+const e2eDbUrl =
+  process.env["E2E_DATABASE_URL"] ||
+  "postgresql://postgres:postgres_master_pass_123!@localhost:5432/yayasan_e2e_db?schema=public";
+
+const prisma = new PrismaClient({
+  datasources: { db: { url: e2eDbUrl } },
+});
 
 const testPassword = "KunciAman#2026@YayasanPurwakarta";
 const userUnenrolledName = `http_mfa_none_${Date.now()}`;

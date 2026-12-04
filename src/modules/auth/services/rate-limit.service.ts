@@ -95,6 +95,36 @@ export class RateLimitService {
   async resetMfaFailure(sessionId: string): Promise<void> {
     await rateLimitRepository.reset(`auth:mfa:session:${sessionId}`);
   }
+
+  async consumeActionQuota(
+    key: string,
+    maxAttempts: number,
+    windowMs: number
+  ): Promise<{ allowed: boolean; attempts: number; blockedUntil?: Date }> {
+    const blocked = await rateLimitRepository.findActiveBlocked(key);
+    if (blocked?.blockedUntil) {
+      return {
+        allowed: false,
+        attempts: blocked.hitCount,
+        blockedUntil: blocked.blockedUntil,
+      };
+    }
+
+    const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+    const counter = await rateLimitRepository.increment(key, windowStart);
+
+    if (counter.hitCount > maxAttempts) {
+      const blockedUntil = new Date(Date.now() + windowMs);
+      await rateLimitRepository.increment(key, windowStart, blockedUntil);
+      return { allowed: false, attempts: counter.hitCount, blockedUntil };
+    }
+
+    return { allowed: true, attempts: counter.hitCount };
+  }
+
+  async resetActionQuota(key: string): Promise<void> {
+    await rateLimitRepository.reset(key);
+  }
 }
 
 export const rateLimitService = new RateLimitService();

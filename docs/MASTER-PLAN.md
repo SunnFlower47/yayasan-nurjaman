@@ -128,29 +128,29 @@ Website profil resmi, berita/galeri kegiatan, halaman transparansi laporan ISAK 
 
 ### Fase 10: Hardening Akhir, Pentest Independen & Rilis Produksi
 
-Simulated grey-box pentest, rekonsiliasi audit akuntan yayasan, deployment VPS Caddy TLS 1.3 otomatis, disaster recovery drill, serah terima.
+Simulated grey-box pentest, rekonsiliasi audit akuntan yayasan, deployment VPS Caddy TLS 1.3 otomatis, disaster recovery drill, migrasi & evaluasi Next.js 16 (middleware & CSP nonce), serah terima.
 👉 _Spesifikasi lengkap: [`docs/master-plan/06-publik-dan-rilis.md`](file:///docs/master-plan/06-publik-dan-rilis.md#fase-10-hardening-akhir-pentest-independen--rilis-produksi)_
 
 ---
 
 ## E. Tabel Status Fase Pengerjaan
 
-| Fase         | Nama Fase & Ruang Lingkup                                | Status                     | Rincian Dokumen                                                     | ID Changelog Terkait           |
-| :----------- | :------------------------------------------------------- | :------------------------- | :------------------------------------------------------------------ | :----------------------------- |
-| **Fase 0**   | Setup Fondasi Proyek, Tooling & Design Tokens            | **Selesai**                | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0001]`                   |
-| **Fase 0.5** | Memperketat Aturan, Standar Kode & Fondasi Keamanan      | **Selesai**                | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0002]` s.d. `[ID: 0006]` |
-| **Fase 0.6** | Desain Basis Data & Arsitektur Docker-First              | **Selesai dengan catatan** | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0007]` s.d. `[ID: 0014]` |
-| **Fase 0.7** | Stack Docker Lengkap (Dev dan Prod)                      | **Berjalan**               | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0007]` (Desain)          |
-| **Fase 1**   | Fondasi Admin: Auth, 2FA, RBAC, Layout Admin & Audit Log | Belum Dimulai              | [`02-admin`](file:///docs/master-plan/02-admin-dan-kelembagaan.md)  | -                              |
-| **Fase 2**   | Pengaturan Sistem, Profil Admin & Manajemen User         | Belum Dimulai              | [`02-admin`](file:///docs/master-plan/02-admin-dan-kelembagaan.md)  | -                              |
-| **Fase 3**   | Manajemen Anggota & Data Masking                         | Belum Dimulai              | [`03-anggota`](file:///docs/master-plan/03-anggota-dan-keuangan.md) | -                              |
-| **Fase 4**   | Keuangan Inti & Akuntansi ISAK 35                        | Belum Dimulai              | [`03-anggota`](file:///docs/master-plan/03-anggota-dan-keuangan.md) | -                              |
-| **Fase 5**   | Proyek, Anggaran & Keterkaitan Keuangan                  | Belum Dimulai              | [`04-proyek`](file:///docs/master-plan/04-proyek-dan-pajak.md)      | -                              |
-| **Fase 6**   | Perpajakan Berkonfigurasi Dinamis                        | Belum Dimulai              | [`04-proyek`](file:///docs/master-plan/04-proyek-dan-pajak.md)      | -                              |
-| **Fase 7**   | Pelaporan ISAK 35, Dashboard & Ekspor                    | Belum Dimulai              | [`05-laporan`](file:///docs/master-plan/05-pelaporan-dan-cms.md)    | -                              |
-| **Fase 8**   | CMS Admin & Backup/Restore Sistem                        | Belum Dimulai              | [`05-laporan`](file:///docs/master-plan/05-pelaporan-dan-cms.md)    | -                              |
-| **Fase 9**   | Website Publik, Transparansi & SEO                       | Belum Dimulai              | [`06-publik`](file:///docs/master-plan/06-publik-dan-rilis.md)      | -                              |
-| **Fase 10**  | Hardening Akhir, Pentest & Rilis Produksi                | Belum Dimulai              | [`06-publik`](file:///docs/master-plan/06-publik-dan-rilis.md)      | -                              |
+| Fase         | Nama Fase & Ruang Lingkup                                | Status                     | Rincian Dokumen                                                     | ID Changelog Terkait                 |
+| :----------- | :------------------------------------------------------- | :------------------------- | :------------------------------------------------------------------ | :----------------------------------- |
+| **Fase 0**   | Setup Fondasi Proyek, Tooling & Design Tokens            | **Selesai**                | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0001]`                         |
+| **Fase 0.5** | Memperketat Aturan, Standar Kode & Fondasi Keamanan      | **Selesai**                | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0002]` s.d. `[ID: 0006]`       |
+| **Fase 0.6** | Desain Basis Data & Arsitektur Docker-First              | **Selesai dengan catatan** | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0007]` s.d. `[ID: 0014]`       |
+| **Fase 0.7** | Stack Docker Lengkap (Dev dan Prod)                      | **Selesai**                | [`01-fondasi`](file:///docs/master-plan/01-fondasi-dan-setup.md)    | `[ID: 0016]`, `[ID: 0017]`           |
+| **Fase 1**   | Fondasi Admin: Auth, 2FA, RBAC, Layout Admin & Audit Log | **Selesai**                | [`02-admin`](file:///docs/master-plan/02-admin-dan-kelembagaan.md)  | `[ID: 0018]` s.d. `[ID: 0025]`       |
+| **Fase 2**   | Pengaturan Sistem, Profil Yayasan & Manajemen User       | **Selesai (2a & 2b)**      | [`02-admin`](file:///docs/master-plan/02-admin-dan-kelembagaan.md)  | `[ID: 0030]` (2a), `[ID: 0033]` (2b) |
+| **Fase 3**   | Manajemen Anggota & Data Masking                         | Belum Dimulai              | [`03-anggota`](file:///docs/master-plan/03-anggota-dan-keuangan.md) | -                                    |
+| **Fase 4**   | Keuangan Inti & Akuntansi ISAK 35                        | Belum Dimulai              | [`03-anggota`](file:///docs/master-plan/03-anggota-dan-keuangan.md) | -                                    |
+| **Fase 5**   | Proyek, Anggaran & Keterkaitan Keuangan                  | Belum Dimulai              | [`04-proyek`](file:///docs/master-plan/04-proyek-dan-pajak.md)      | -                                    |
+| **Fase 6**   | Perpajakan Berkonfigurasi Dinamis                        | Belum Dimulai              | [`04-proyek`](file:///docs/master-plan/04-proyek-dan-pajak.md)      | -                                    |
+| **Fase 7**   | Pelaporan ISAK 35, Dashboard & Ekspor                    | Belum Dimulai              | [`05-laporan`](file:///docs/master-plan/05-pelaporan-dan-cms.md)    | -                                    |
+| **Fase 8**   | CMS Admin & Backup/Restore Sistem                        | Belum Dimulai              | [`05-laporan`](file:///docs/master-plan/05-pelaporan-dan-cms.md)    | -                                    |
+| **Fase 9**   | Website Publik, Transparansi & SEO                       | Belum Dimulai              | [`06-publik`](file:///docs/master-plan/06-publik-dan-rilis.md)      | -                                    |
+| **Fase 10**  | Hardening Akhir, Pentest & Rilis Produksi                | Belum Dimulai              | [`06-publik`](file:///docs/master-plan/06-publik-dan-rilis.md)      | -                                    |
 
 ---
 

@@ -78,6 +78,26 @@ export const envSchema = z
       .string()
       .min(1, "ENCRYPTION_KEYS wajib diisi untuk enkripsi kolom")
       .max(8192),
+    UPLOAD_PUBLIC_DIR: z
+      .string()
+      .trim()
+      .min(1)
+      .max(1024)
+      .refine(
+        (v) => !v.includes("\0") && !v.includes(".."),
+        "Path upload publik tidak valid."
+      )
+      .optional(),
+    UPLOAD_PRIVATE_DIR: z
+      .string()
+      .trim()
+      .min(1)
+      .max(1024)
+      .refine(
+        (v) => !v.includes("\0") && !v.includes(".."),
+        "Path upload privat tidak valid."
+      )
+      .optional(),
   })
   .superRefine(validateKeyRing);
 
@@ -93,6 +113,8 @@ export function validateEnv(customEnv?: Record<string, string | undefined>): Env
     DATABASE_URL: source["DATABASE_URL"],
     ENCRYPTION_KEY_ACTIVE_ID: source["ENCRYPTION_KEY_ACTIVE_ID"],
     ENCRYPTION_KEYS: source["ENCRYPTION_KEYS"],
+    UPLOAD_PUBLIC_DIR: source["UPLOAD_PUBLIC_DIR"],
+    UPLOAD_PRIVATE_DIR: source["UPLOAD_PRIVATE_DIR"],
   });
 
   if (!parsed.success) {

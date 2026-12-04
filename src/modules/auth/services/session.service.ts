@@ -11,6 +11,7 @@ import {
 import { generateSessionToken, hashSessionToken } from "../helpers/token";
 import {
   sessionRepository,
+  type ActiveSessionSummary,
   type SessionWithUser,
 } from "../repositories/session.repository";
 import type { Session } from "@prisma/client";
@@ -99,6 +100,22 @@ export class SessionService {
 
   async revokeAllUserSessions(userId: string, reason = "RESET_2FA"): Promise<number> {
     return sessionRepository.revokeAllSessions(userId, reason);
+  }
+
+  async listActiveUserSessions(userId: string): Promise<ActiveSessionSummary[]> {
+    return sessionRepository.listActiveByUser(userId);
+  }
+
+  async revokeUserSessionById(
+    sessionId: string,
+    userId: string,
+    reason = "REVOKED_BY_ADMIN"
+  ): Promise<number> {
+    return sessionRepository.revokeByIdForUser(sessionId, userId, reason);
+  }
+
+  async markReauthenticated(sessionId: string): Promise<void> {
+    return sessionRepository.setReauthAt(sessionId);
   }
 }
 
