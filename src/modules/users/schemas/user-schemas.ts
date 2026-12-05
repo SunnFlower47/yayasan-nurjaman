@@ -74,7 +74,14 @@ export const updateRolePermissionsSchema = z.object({
     .max(200, "Daftar izin melebihi batas maksimum."),
 });
 
+export const linkUserMemberSchema = z.object({
+  userId: z.string().uuid("ID pengguna tidak valid.").max(36),
+  version: z.number().int().min(1).max(1_000_000),
+  memberId: z.string().uuid("ID anggota tidak valid.").max(36).nullable(),
+});
+
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 export type ToggleUserStatusInput = z.infer<typeof toggleUserStatusSchema>;
 export type UpdateRolePermissionsInput = z.infer<typeof updateRolePermissionsSchema>;
+export type LinkUserMemberInput = z.infer<typeof linkUserMemberSchema>;

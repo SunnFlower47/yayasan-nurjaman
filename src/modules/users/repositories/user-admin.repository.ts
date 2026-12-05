@@ -195,6 +195,31 @@ export class UserAdminRepository {
       return { sessionsRevoked: revoked.count };
     });
   }
+
+  async updateMemberLink(params: {
+    userId: string;
+    version: number;
+    memberId: string | null;
+  }): Promise<void> {
+    await this.client.$transaction(async (tx) => {
+      if (params.memberId) {
+        const member = await tx.member.findFirst({
+          where: { id: params.memberId, deletedAt: null },
+          select: { id: true, linkedUser: { select: { id: true } } },
+        });
+        if (!member) throw new Error("Data anggota tidak ditemukan.");
+        if (member.linkedUser && member.linkedUser.id !== params.userId) {
+          throw new Error("Anggota ini sudah tertaut ke akun pengguna lain.");
+        }
+      }
+
+      const updated = await tx.user.updateMany({
+        where: { id: params.userId, version: params.version, deletedAt: null },
+        data: { memberId: params.memberId, version: { increment: 1 } },
+      });
+      if (updated.count === 0) throw new OptimisticUserConcurrencyError();
+    });
+  }
 }
 
 export const userAdminRepository = new UserAdminRepository();

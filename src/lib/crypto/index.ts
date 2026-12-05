@@ -6,3 +6,10 @@
 export type { EncryptionContext, KeyRing } from "./types";
 export { parseKeyRing } from "./keyring";
 export { encryptColumn, decryptColumn } from "./column";
+export {
+  normalizeNik,
+  computeNikBlindIndex,
+  maskNik,
+  encryptNik,
+  decryptNik,
+} from "./blind-index";

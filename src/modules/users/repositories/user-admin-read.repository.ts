@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import type {
+  LinkableMemberOption,
   PaginatedUsersResult,
   UserDetailRecord,
   UserListQuery,
@@ -111,6 +112,7 @@ export class UserAdminReadRepository {
         updatedAt: true,
         passwordChangedAt: true,
         memberId: true,
+        member: { select: { id: true, memberNo: true, fullName: true } },
         version: true,
         twoFactorSecret: { select: { confirmedAt: true } },
         userRoles: {
@@ -123,9 +125,23 @@ export class UserAdminReadRepository {
     return {
       ...mapUserSummary(row),
       memberId: row.memberId,
+      linkedMember: row.member,
       passwordChangedAt: row.passwordChangedAt,
       updatedAt: row.updatedAt,
     };
+  }
+
+  async listAvailableMembers(
+    currentMemberId: string | null
+  ): Promise<LinkableMemberOption[]> {
+    return db.member.findMany({
+      where: {
+        deletedAt: null,
+        OR: [{ linkedUser: null }, ...(currentMemberId ? [{ id: currentMemberId }] : [])],
+      },
+      orderBy: [{ memberNo: "asc" }],
+      select: { id: true, memberNo: true, fullName: true },
+    });
   }
 
   async findConflictingCredentials(

@@ -147,6 +147,64 @@ export const SYSTEM_PERMISSIONS: readonly SystemPermissionDef[] = [
     action: "view",
     description: "Melihat riwayat log audit aktivitas dan insiden keamanan",
   },
+
+  // Modul Manajemen Anggota, Jabatan & KTA (Members)
+  {
+    code: "members.view",
+    module: "members",
+    action: "view",
+    description: "Melihat daftar, detail profil tersamar, dan riwayat jabatan anggota",
+  },
+  {
+    code: "members.create",
+    module: "members",
+    action: "create",
+    description: "Mendaftarkan data anggota baru yayasan",
+  },
+  {
+    code: "members.update",
+    module: "members",
+    action: "update",
+    description:
+      "Mengubah profil, status keanggotaan, jabatan, foto, dan show_public anggota",
+  },
+  {
+    code: "members.delete",
+    module: "members",
+    action: "delete",
+    description: "Menghapus (soft delete) data anggota yayasan",
+  },
+  {
+    code: "members.view_nik",
+    module: "members",
+    action: "view_nik",
+    description:
+      "Melihat NIK penuh anggota dan mengekspor kolom NIK (dengan re-autentikasi 5 menit)",
+  },
+  {
+    code: "members.export",
+    module: "members",
+    action: "export",
+    description: "Mengekspor dan mencetak daftar anggota yayasan",
+  },
+  {
+    code: "members.import",
+    module: "members",
+    action: "import",
+    description: "Mengimpor data anggota massal dari berkas CSV tervalidasi",
+  },
+  {
+    code: "positions.manage",
+    module: "members",
+    action: "positions_manage",
+    description: "Mengelola master daftar jabatan anggota & pengurus yayasan",
+  },
+  {
+    code: "kta.manage",
+    module: "members",
+    action: "kta_manage",
+    description: "Mengelola penerbitan nomor, status, dan scan KTA anggota",
+  },
 ] as const;
 
 export type SystemPermissionCode = (typeof SYSTEM_PERMISSIONS)[number]["code"];

@@ -33,6 +33,10 @@ export class UserAdminService {
     return { ...user, activeSessions };
   }
 
+  async listAvailableMembers(currentMemberId: string | null) {
+    return userAdminReadRepository.listAvailableMembers(currentMemberId);
+  }
+
   async createUser(
     input: CreateUserInput,
     actor: UserActorContext,

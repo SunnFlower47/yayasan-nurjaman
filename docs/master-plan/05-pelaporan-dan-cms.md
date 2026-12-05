@@ -31,6 +31,7 @@ Dokumen ini memuat spesifikasi teknis lengkap, ruang lingkup, checklist keamanan
   - Skema database Article, ArticleCategory, MediaGallery (StorageProvider lokal/S3), SystemBackup.
   - Admin editor berita berbasis Tiptap dengan sanitasi HTML ketat.
   - Manajemen galeri foto kegiatan dengan optimasi gambar dan verifikasi _magic bytes_.
+  - Job latar belakang pembersihan berkas fisik media yatim / _soft-deleted_ (termasuk foto anggota & pindaian KTA lama yang diganti, agar tidak dihapus fisik langsung saat mutasi).
   - Modul backup basis data otomatis (dump PostgreSQL terkompresi dan terenkripsi, status replikasi offsite).
   - Mekanisme pemulihan data (_restore verification drill_ dengan validasi versi postgres, schema, dan app).
 - **Checklist Keamanan**:

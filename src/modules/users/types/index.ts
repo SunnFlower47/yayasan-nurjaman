@@ -35,8 +35,15 @@ export interface PaginatedUsersResult {
   totalPages: number;
 }
 
+export interface LinkableMemberOption {
+  id: string;
+  memberNo: string;
+  fullName: string;
+}
+
 export interface UserDetailRecord extends UserSummaryItem {
   memberId: string | null;
+  linkedMember: LinkableMemberOption | null;
   passwordChangedAt: Date;
   updatedAt: Date;
   activeSessions: ActiveSessionSummary[];

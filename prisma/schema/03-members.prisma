@@ -1,0 +1,147 @@
+enum PositionCategory {
+  PEMBINA
+  PENGURUS
+  PENGAWAS
+  ANGGOTA
+  LAINNYA
+
+  @@map("position_category")
+}
+
+enum Gender {
+  L
+  P
+
+  @@map("gender")
+}
+
+enum KtaStatus {
+  NOT_ISSUED
+  ISSUED
+
+  @@map("kta_status")
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  RESIGNED
+
+  @@map("member_status")
+}
+
+enum ImportBatchStatus {
+  RUNNING
+  DONE
+  FAILED
+
+  @@map("import_batch_status")
+}
+
+model MemberPosition {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String           @unique @db.Text
+  name            String           @db.Text
+  category        PositionCategory
+  sortOrder       Int              @default(0) @map("sort_order")
+  showInStructure Boolean          @default(true) @map("show_in_structure")
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  history MemberPositionHistory[]
+
+  @@index([sortOrder])
+  @@map("member_positions")
+}
+
+model Member {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberNo        String       @map("member_no") @db.Text
+  fullName        String       @map("full_name") @db.Text
+  gender          Gender?
+  birthPlace      String?      @map("birth_place") @db.Text
+  birthDate       DateTime?    @map("birth_date") @db.Date
+  nikEnc          Bytes?       @map("nik_enc")
+  nikBlindIndex   String?      @map("nik_blind_index") @db.Text
+  address         String?      @db.Text
+  phone           String?      @db.Text
+  email           String?      @db.Text
+  photoAssetId    String?      @map("photo_asset_id") @db.Uuid
+  ktaNo           String?      @map("kta_no") @db.Text
+  ktaStatus       KtaStatus    @default(NOT_ISSUED) @map("kta_status")
+  ktaIssuedOn     DateTime?    @map("kta_issued_on") @db.Date
+  ktaPhotoAssetId String?      @map("kta_photo_asset_id") @db.Uuid
+  status          MemberStatus @default(ACTIVE)
+  joinedOn        DateTime     @map("joined_on") @db.Date
+  leftOn          DateTime?    @map("left_on") @db.Date
+  showPublic      Boolean      @default(false) @map("show_public")
+  notes           String?      @db.Text
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  photoAsset      MediaAsset?             @relation("MemberPhoto", fields: [photoAssetId], references: [id], onDelete: SetNull)
+  ktaPhotoAsset   MediaAsset?             @relation("MemberKtaPhoto", fields: [ktaPhotoAssetId], references: [id], onDelete: SetNull)
+  positionHistory MemberPositionHistory[]
+  linkedUser      User?
+
+  @@index([fullName])
+  @@index([status])
+  @@index([ktaStatus])
+  @@index([nikBlindIndex])
+  @@map("members")
+}
+
+model MemberPositionHistory {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId   String    @map("member_id") @db.Uuid
+  positionId String    @map("position_id") @db.Uuid
+  startDate  DateTime  @map("start_date") @db.Date
+  endDate    DateTime? @map("end_date") @db.Date
+  decreeRef  String?   @map("decree_ref") @db.Text
+  notes      String?   @db.Text
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member   Member         @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  position MemberPosition @relation(fields: [positionId], references: [id], onDelete: Restrict)
+
+  @@index([memberId])
+  @@index([positionId])
+  @@map("member_position_history")
+}
+
+model MemberImportBatch {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileName    String            @map("file_name") @db.Text
+  totalRows   Int               @map("total_rows")
+  successRows Int               @map("success_rows")
+  failedRows  Int               @map("failed_rows")
+  status      ImportBatchStatus @default(RUNNING)
+  createdBy   String            @map("created_by") @db.Uuid
+  finishedAt  DateTime?         @map("finished_at") @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator User                @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  errors  MemberImportError[]
+
+  @@index([createdBy, createdAt])
+  @@map("member_import_batches")
+}
+
+model MemberImportError {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId   String   @map("batch_id") @db.Uuid
+  rowNumber Int      @map("row_number")
+  field     String?  @db.Text
+  message   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  batch MemberImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@map("member_import_errors")
+}

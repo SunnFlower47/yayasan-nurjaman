@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && node scripts/check-layers.mjs",
+    "gate": "node scripts/gate.mjs",
     "security:audit": "pnpm audit",
     "secrets:scan": "node scripts/scan-secrets.mjs",
     "db:migrate": "docker compose run --rm migrate",

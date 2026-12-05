@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, UserCog } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
-import type { RoleMatrixItem, UserDetailRecord } from "../types";
+import type { LinkableMemberOption, RoleMatrixItem, UserDetailRecord } from "../types";
 import { UserEditForm } from "./UserEditForm";
+import { UserMemberLinkPanel } from "./UserMemberLinkPanel";
 import { UserSecurityPanel } from "./UserSecurityPanel";
 import { TempPasswordDialog } from "./TempPasswordDialog";
 import { ReauthDialog, type ReauthenticateHandler } from "./ReauthDialog";
@@ -14,6 +15,7 @@ import { ReauthDialog, type ReauthenticateHandler } from "./ReauthDialog";
 interface UserDetailViewProps {
   user: UserDetailRecord;
   roles: RoleMatrixItem[];
+  availableMembers: LinkableMemberOption[];
   isSelf: boolean;
   permissions: {
     canUpdate: boolean;
@@ -29,6 +31,7 @@ interface UserDetailViewProps {
 export function UserDetailView({
   user,
   roles,
+  availableMembers,
   isSelf,
   permissions,
   onReauthenticate,
@@ -60,6 +63,15 @@ export function UserDetailView({
         canUpdate={permissions.canUpdate}
         canManageSuperAdmin={permissions.canManageSuperAdmin}
         onSaved={() => router.refresh()}
+        onRequireReauth={(retry) => setPendingRetry(() => retry)}
+      />
+
+      <UserMemberLinkPanel
+        key={`member-link-${user.id}-${user.version}`}
+        user={user}
+        availableMembers={availableMembers}
+        canUpdate={permissions.canUpdate}
+        onUpdated={() => router.refresh()}
         onRequireReauth={(retry) => setPendingRetry(() => retry)}
       />
 

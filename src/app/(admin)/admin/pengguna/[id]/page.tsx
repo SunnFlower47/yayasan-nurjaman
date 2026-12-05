@@ -31,6 +31,7 @@ export default async function UserDetailPage({
 
   const [
     matrix,
+    availableMembers,
     canUpdate,
     canManageSuperAdmin,
     canDisable,
@@ -39,6 +40,7 @@ export default async function UserDetailPage({
     canRevokeSessions,
   ] = await Promise.all([
     roleAdminService.getRoleMatrix(),
+    userAdminService.listAvailableMembers(user.memberId),
     hasPermission(ctx.sessionWithUser.userId, "users.update"),
     hasPermission(ctx.sessionWithUser.userId, "users.manage_super_admin"),
     hasPermission(ctx.sessionWithUser.userId, "users.disable"),
@@ -51,6 +53,7 @@ export default async function UserDetailPage({
     <UserDetailView
       user={user}
       roles={matrix.roles}
+      availableMembers={availableMembers}
       isSelf={ctx.sessionWithUser.userId === user.id}
       permissions={{
         canUpdate,

@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
 import { encryptColumn } from "../../../src/lib/crypto";
@@ -49,9 +49,7 @@ export async function createE2eActorWithSession(params: {
   const absExpires = new Date(Date.now() + 28800_000);
 
   if (isProdE2eTarget) {
-    const userId = randomBytes(16)
-      .toString("hex")
-      .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+    const userId = randomUUID();
     const encSecret = encryptColumn(rawTotpSecret, {
       table: "two_factor_secrets",
       column: "secret",

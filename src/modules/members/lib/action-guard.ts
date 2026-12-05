@@ -1,0 +1,84 @@
+import {
+  getClientIp,
+  ReauthRequiredError,
+  requirePermission,
+  requireRecentReauth,
+  verifyActionOrigin,
+  type PermissionContext,
+  type SystemPermissionCode,
+} from "@/modules/auth";
+import { AppError, ForbiddenError } from "@/lib/errors";
+import type { MemberActorContext, MemberMutationResult } from "../types";
+
+export interface MemberGuardSuccess {
+  ok: true;
+  context: PermissionContext;
+  actor: MemberActorContext;
+}
+
+export interface MemberGuardFailure {
+  ok: false;
+  error: string;
+  requiresReauth?: boolean | undefined;
+}
+
+export async function guardMemberAction(
+  reqHeaders: Headers,
+  permissionCode: SystemPermissionCode,
+  reauthMaxAgeMinutes?: number
+): Promise<MemberGuardSuccess | MemberGuardFailure> {
+  if (!verifyActionOrigin(reqHeaders)) {
+    return { ok: false, error: "Permintaan dari asal (origin) tidak sah." };
+  }
+
+  let context: PermissionContext;
+  try {
+    context = await requirePermission(permissionCode);
+  } catch (err: unknown) {
+    if (err instanceof ForbiddenError) {
+      return { ok: false, error: err.message };
+    }
+    throw err;
+  }
+
+  if (reauthMaxAgeMinutes !== undefined) {
+    try {
+      await requireRecentReauth(context.sessionWithUser, reauthMaxAgeMinutes);
+    } catch (err: unknown) {
+      if (err instanceof ReauthRequiredError) {
+        return {
+          ok: false,
+          requiresReauth: true,
+          error:
+            "Konfirmasi ulang kata sandi dan kode 2FA (dalam 5 menit terakhir) diperlukan.",
+        };
+      }
+      throw err;
+    }
+  }
+
+  return {
+    ok: true,
+    context,
+    actor: {
+      actorUserId: context.sessionWithUser.userId,
+      actorUsername: context.sessionWithUser.user.username,
+      ip: getClientIp(reqHeaders),
+      userAgent: reqHeaders.get("user-agent") || undefined,
+      requestId: reqHeaders.get("x-request-id") || undefined,
+    },
+  };
+}
+
+export function toMemberErrorResult<T = undefined>(
+  err: unknown,
+  fallback: string
+): MemberMutationResult<T> {
+  if (err instanceof AppError && err.isOperational) {
+    return { success: false, error: err.message };
+  }
+  return {
+    success: false,
+    error: err instanceof Error ? err.message : fallback,
+  };
+}
