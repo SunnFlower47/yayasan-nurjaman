@@ -205,6 +205,58 @@ export const SYSTEM_PERMISSIONS: readonly SystemPermissionDef[] = [
     action: "kta_manage",
     description: "Mengelola penerbitan nomor, status, dan scan KTA anggota",
   },
+
+  // Modul Keuangan Inti, COA, Periode & Jurnal (Finance — Fase 4a)
+  {
+    code: "coa.view",
+    module: "finance",
+    action: "coa_view",
+    description: "Melihat bagan akun (COA) dan daftar rekening kas/bank",
+  },
+  {
+    code: "coa.manage",
+    module: "finance",
+    action: "coa_manage",
+    description: "Mengelola bagan akun (COA) dan rekening kas/bank yayasan",
+  },
+  {
+    code: "finance.view",
+    module: "finance",
+    action: "view",
+    description: "Melihat tahun buku, periode, jurnal umum, buku besar, dan neraca saldo",
+  },
+  {
+    code: "journal.create",
+    module: "finance",
+    action: "journal_create",
+    description: "Membuat dan menyunting draf jurnal umum manual",
+  },
+  {
+    code: "journal.post",
+    module: "finance",
+    action: "journal_post",
+    description: "Memposting draf jurnal ke buku besar resmi",
+  },
+  {
+    code: "journal.void",
+    module: "finance",
+    action: "journal_void",
+    description:
+      "Membatalkan jurnal posted melalui jurnal pembalik (memerlukan re-autentikasi)",
+  },
+  {
+    code: "period.close",
+    module: "finance",
+    action: "period_close",
+    description: "Menutup periode akuntansi bulanan (memerlukan re-autentikasi)",
+  },
+  {
+    code: "period.reopen",
+    module: "finance",
+    action: "period_reopen",
+    description:
+      "Membuka kembali periode akuntansi tertutup dengan alasan wajib & re-autentikasi",
+  },
 ] as const;
 
 export type SystemPermissionCode = (typeof SYSTEM_PERMISSIONS)[number]["code"];

@@ -51,6 +51,12 @@ model User {
   securityEvents         SecurityEvent[]
   uploadedMedia          MediaAsset[]
   updatedProfiles        FoundationProfile[]
+  updatedSettings        AppSetting[]
+  closedFiscalYears      FiscalYear[]
+  closedPeriods          AccountingPeriod[]
+  periodStatusLogs       PeriodStatusLog[]
+  createdJournalEntries  JournalEntry[]          @relation("JournalEntryCreator")
+  postedJournalEntries   JournalEntry[]          @relation("JournalEntryPoster")
   member                 Member?                 @relation(fields: [memberId], references: [id], onDelete: Restrict)
   memberImportBatches    MemberImportBatch[]
 

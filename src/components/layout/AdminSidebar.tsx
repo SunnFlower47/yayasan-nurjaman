@@ -13,6 +13,8 @@ import {
   Users,
   UsersRound,
   Briefcase,
+  BookOpen,
+  Wallet,
 } from "lucide-react";
 import clsx from "clsx";
 import type { SystemPermissionCode } from "@/modules/auth";
@@ -43,6 +45,18 @@ const navItems: NavItem[] = [
     href: "/admin/jabatan",
     icon: Briefcase,
     permission: "positions.manage",
+  },
+  {
+    name: "Keuangan & Jurnal",
+    href: "/admin/keuangan/jurnal",
+    icon: Wallet,
+    permission: "finance.view",
+  },
+  {
+    name: "Bagan Akun (COA)",
+    href: "/admin/keuangan/akun",
+    icon: BookOpen,
+    permission: "coa.view",
   },
   {
     name: "Pengguna",

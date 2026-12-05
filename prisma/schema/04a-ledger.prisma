@@ -1,0 +1,241 @@
+enum PeriodStatus {
+  OPEN
+  CLOSED
+
+  @@map("period_status")
+}
+
+enum PeriodLogAction {
+  CLOSE
+  REOPEN
+
+  @@map("period_log_action")
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  NET_ASSET
+  REVENUE
+  EXPENSE
+
+  @@map("account_type")
+}
+
+enum NormalBalance {
+  DEBIT
+  CREDIT
+
+  @@map("normal_balance")
+}
+
+enum CashFlowCategory {
+  OPERATING
+  INVESTING
+  FINANCING
+
+  @@map("cash_flow_category")
+}
+
+enum ExpenseFunction {
+  PROGRAM
+  GENERAL_ADMIN
+  FUNDRAISING
+
+  @@map("expense_function")
+}
+
+enum NetAssetClass {
+  WITHOUT_RESTRICTION
+  WITH_RESTRICTION
+
+  @@map("net_asset_class")
+}
+
+enum CashBankKind {
+  CASH
+  BANK
+
+  @@map("cash_bank_kind")
+}
+
+enum JournalSource {
+  MANUAL
+  TRANSACTION
+  REVERSAL
+  CLOSING
+  OPENING
+  RELEASE
+  TAX_PAYMENT
+
+  @@map("journal_source")
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  VOID
+
+  @@map("journal_status")
+}
+
+model FiscalYear {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String       @unique @db.Text
+  startDate DateTime     @map("start_date") @db.Date
+  endDate   DateTime     @map("end_date") @db.Date
+  status    PeriodStatus @default(OPEN)
+  closedAt  DateTime?    @map("closed_at") @db.Timestamptz(6)
+  closedBy  String?      @map("closed_by") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  closer  User?              @relation(fields: [closedBy], references: [id], onDelete: Restrict)
+  periods AccountingPeriod[]
+
+  @@index([closedBy])
+  @@map("fiscal_years")
+}
+
+model AccountingPeriod {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId String       @map("fiscal_year_id") @db.Uuid
+  periodNo     Int          @map("period_no") @db.SmallInt
+  startDate    DateTime     @map("start_date") @db.Date
+  endDate      DateTime     @map("end_date") @db.Date
+  status       PeriodStatus @default(OPEN)
+  closedAt     DateTime?    @map("closed_at") @db.Timestamptz(6)
+  closedBy     String?      @map("closed_by") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  fiscalYear     FiscalYear        @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  closer         User?             @relation(fields: [closedBy], references: [id], onDelete: Restrict)
+  statusLogs     PeriodStatusLog[]
+  journalEntries JournalEntry[]
+
+  @@unique([fiscalYearId, periodNo])
+  @@index([fiscalYearId])
+  @@index([status])
+  @@index([closedBy])
+  @@map("accounting_periods")
+}
+
+model PeriodStatusLog {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  periodId    String          @map("period_id") @db.Uuid
+  action      PeriodLogAction
+  reason      String?         @db.Text
+  performedBy String          @map("performed_by") @db.Uuid
+  performedAt DateTime        @default(now()) @map("performed_at") @db.Timestamptz(6)
+
+  period    AccountingPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  performer User             @relation(fields: [performedBy], references: [id], onDelete: Restrict)
+
+  @@index([periodId, performedAt])
+  @@index([performedBy])
+  @@map("period_status_log")
+}
+
+model ChartOfAccount {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String            @unique @db.Text
+  name             String            @db.Text
+  type             AccountType
+  normalBalance    NormalBalance     @map("normal_balance")
+  parentId         String?           @map("parent_id") @db.Uuid
+  isPostable       Boolean           @default(true) @map("is_postable")
+  isCashBank       Boolean           @default(false) @map("is_cash_bank")
+  cashFlowCategory CashFlowCategory? @map("cash_flow_category")
+  expenseFunction  ExpenseFunction?  @map("expense_function")
+  isSystem         Boolean           @default(false) @map("is_system")
+  isActive         Boolean           @default(true) @map("is_active")
+  notes            String?           @db.Text
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent          ChartOfAccount?  @relation("CoaHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children        ChartOfAccount[] @relation("CoaHierarchy")
+  cashBankAccount CashBankAccount?
+  journalLines    JournalLine[]
+
+  @@index([parentId])
+  @@index([type])
+  @@map("chart_of_accounts")
+}
+
+model CashBankAccount {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId         String       @unique @map("account_id") @db.Uuid
+  name              String       @db.Text
+  kind              CashBankKind
+  bankName          String?      @map("bank_name") @db.Text
+  accountNumberEnc  Bytes?       @map("account_number_enc")
+  accountNumberMask String?      @map("account_number_mask") @db.Text
+  holderName        String?      @map("holder_name") @db.Text
+  isActive          Boolean      @default(true) @map("is_active")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@map("cash_bank_accounts")
+}
+
+model JournalEntry {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entryNo         String?       @map("entry_no") @db.Text
+  entryDate       DateTime      @map("entry_date") @db.Date
+  periodId        String        @map("period_id") @db.Uuid
+  source          JournalSource @default(MANUAL)
+  description     String        @db.Text
+  status          JournalStatus @default(DRAFT)
+  reversesEntryId String?       @unique @map("reverses_entry_id") @db.Uuid
+  postedAt        DateTime?     @map("posted_at") @db.Timestamptz(6)
+  postedBy        String?       @map("posted_by") @db.Uuid
+  createdBy       String        @map("created_by") @db.Uuid
+  version         Int           @default(1)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  period       AccountingPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  creator      User             @relation("JournalEntryCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  poster       User?            @relation("JournalEntryPoster", fields: [postedBy], references: [id], onDelete: Restrict)
+  reverses     JournalEntry?    @relation("JournalReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy   JournalEntry?    @relation("JournalReversal")
+  lines        JournalLine[]
+
+  @@index([periodId])
+  @@index([entryDate])
+  @@index([status])
+  @@index([createdBy])
+  @@index([postedBy])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entryId          String         @map("entry_id") @db.Uuid
+  lineNo           Int            @map("line_no") @db.SmallInt
+  accountId        String         @map("account_id") @db.Uuid
+  debit            BigInt         @default(0)
+  credit           BigInt         @default(0)
+  memo             String?        @db.Text
+  netAssetClass    NetAssetClass? @map("net_asset_class")
+  restrictedFundId String?        @map("restricted_fund_id") @db.Uuid
+  projectId        String?        @map("project_id") @db.Uuid
+  partyId          String?        @map("party_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  entry   JournalEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([entryId, lineNo])
+  @@index([entryId])
+  @@index([accountId])
+  @@index([restrictedFundId])
+  @@index([projectId])
+  @@index([partyId])
+  @@map("journal_lines")
+}

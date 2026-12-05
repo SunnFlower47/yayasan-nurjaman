@@ -8,6 +8,7 @@ import {
   syncDefaultSocialLinks,
 } from "./seeds/profile-seed";
 import { syncMemberNumberSequence, syncMemberPositions } from "./seeds/members-seed";
+import { syncFinanceDraftSeeds } from "./seeds/finance-seed";
 
 function getMigratorDatabaseUrl(): string {
   const envUrl = process.env["DATABASE_URL"] || "";
@@ -48,6 +49,8 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "settings.view",
       "audit.view",
       "members.view",
+      "coa.view",
+      "finance.view",
     ],
   },
   {
@@ -65,6 +68,12 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "media.upload",
       "audit.view",
       "members.view",
+      "coa.view",
+      "finance.view",
+      "journal.post",
+      "journal.void",
+      "period.close",
+      "period.reopen",
     ],
   },
   {
@@ -101,6 +110,12 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "settings.view",
       "audit.view",
       "members.view",
+      "coa.view",
+      "coa.manage",
+      "finance.view",
+      "journal.create",
+      "journal.post",
+      "period.close",
     ],
   },
   {
@@ -113,6 +128,8 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "settings.view",
       "audit.view",
       "members.view",
+      "coa.view",
+      "finance.view",
     ],
   },
   {
@@ -271,6 +288,7 @@ async function main() {
     await syncFoundationProfile(prisma, adminUserId);
     await syncDefaultMissions(prisma);
     await syncDefaultSocialLinks(prisma);
+    await syncFinanceDraftSeeds(prisma, adminUserId);
   }
   await syncMemberPositions(prisma);
   await syncMemberNumberSequence(prisma);
