@@ -74,6 +74,8 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "journal.void",
       "period.close",
       "period.reopen",
+      "finance.approve",
+      "finance.manage_policies",
     ],
   },
   {
@@ -116,6 +118,9 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "journal.create",
       "journal.post",
       "period.close",
+      "finance.create",
+      "finance.manage_parties",
+      "finance.manage_categories",
     ],
   },
   {

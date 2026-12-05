@@ -154,10 +154,11 @@ model ChartOfAccount {
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  parent          ChartOfAccount?  @relation("CoaHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children        ChartOfAccount[] @relation("CoaHierarchy")
-  cashBankAccount CashBankAccount?
-  journalLines    JournalLine[]
+  parent                ChartOfAccount?       @relation("CoaHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children              ChartOfAccount[]      @relation("CoaHierarchy")
+  cashBankAccount       CashBankAccount?
+  journalLines          JournalLine[]
+  transactionCategories TransactionCategory[]
 
   @@index([parentId])
   @@index([type])
@@ -177,7 +178,9 @@ model CashBankAccount {
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  account             ChartOfAccount         @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  primaryTransactions FinancialTransaction[] @relation("TxnCashBank")
+  counterTransactions FinancialTransaction[] @relation("TxnCounterAccount")
 
   @@map("cash_bank_accounts")
 }
@@ -198,12 +201,14 @@ model JournalEntry {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  period       AccountingPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
-  creator      User             @relation("JournalEntryCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  poster       User?            @relation("JournalEntryPoster", fields: [postedBy], references: [id], onDelete: Restrict)
-  reverses     JournalEntry?    @relation("JournalReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
-  reversedBy   JournalEntry?    @relation("JournalReversal")
-  lines        JournalLine[]
+  period               AccountingPeriod      @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  creator              User                  @relation("JournalEntryCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  poster               User?                 @relation("JournalEntryPoster", fields: [postedBy], references: [id], onDelete: Restrict)
+  reverses             JournalEntry?         @relation("JournalReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy           JournalEntry?         @relation("JournalReversal")
+  lines                JournalLine[]
+  financialTransaction FinancialTransaction?
+  approvalRequests     ApprovalRequest[]
 
   @@index([periodId])
   @@index([entryDate])
@@ -230,6 +235,7 @@ model JournalLine {
 
   entry   JournalEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
   account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  party   Party?         @relation(fields: [partyId], references: [id], onDelete: Restrict)
 
   @@unique([entryId, lineNo])
   @@index([entryId])

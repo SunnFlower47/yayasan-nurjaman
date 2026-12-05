@@ -430,17 +430,84 @@ export async function syncFinanceDraftSeeds(
     await prisma.accountingPeriod.createMany({ data: periods });
   }
 
-  const existingSeq = await prisma.numberSequence.findFirst({
-    where: { scope: "JOURNAL", year: 2026 },
-  });
-  if (!existingSeq) {
-    await prisma.numberSequence.create({
-      data: {
-        scope: "JOURNAL",
-        year: 2026,
-        prefix: "JRN-2026-",
-        nextValue: BigInt(1),
-        padLength: 5,
+  const seqDefs = [
+    { scope: "JOURNAL" as const, prefix: "JRN-2026-" },
+    { scope: "TRANSACTION" as const, prefix: "TRX-2026-" },
+  ];
+  for (const seq of seqDefs) {
+    const existingSeq = await prisma.numberSequence.findFirst({
+      where: { scope: seq.scope, year: 2026 },
+    });
+    if (!existingSeq) {
+      await prisma.numberSequence.create({
+        data: {
+          scope: seq.scope,
+          year: 2026,
+          prefix: seq.prefix,
+          nextValue: BigInt(1),
+          padLength: 5,
+        },
+      });
+    }
+  }
+
+  const defaultCategories = [
+    {
+      type: "INCOME" as const,
+      name: "Donasi Umum / Tanpa Pembatasan (DRAFT)",
+      accountCode: "4-1100",
+      defaultNetAssetClass: "WITHOUT_RESTRICTION" as const,
+      sortOrder: 10,
+    },
+    {
+      type: "INCOME" as const,
+      name: "Donasi Terikat Program / Pembangunan (DRAFT)",
+      accountCode: "4-1200",
+      defaultNetAssetClass: "WITH_RESTRICTION" as const,
+      sortOrder: 20,
+    },
+    {
+      type: "EXPENSE" as const,
+      name: "Beban Program Sosial & Santunan (DRAFT)",
+      accountCode: "5-1100",
+      defaultNetAssetClass: "WITHOUT_RESTRICTION" as const,
+      sortOrder: 30,
+    },
+    {
+      type: "EXPENSE" as const,
+      name: "Beban Program Terikat / Pembangunan (DRAFT)",
+      accountCode: "5-1200",
+      defaultNetAssetClass: "WITH_RESTRICTION" as const,
+      sortOrder: 40,
+    },
+    {
+      type: "EXPENSE" as const,
+      name: "Beban Operasional Kantor & ATK (DRAFT)",
+      accountCode: "5-2100",
+      defaultNetAssetClass: "WITHOUT_RESTRICTION" as const,
+      sortOrder: 50,
+    },
+    {
+      type: "EXPENSE" as const,
+      name: "Beban Penggalangan Dana (DRAFT)",
+      accountCode: "5-3100",
+      defaultNetAssetClass: "WITHOUT_RESTRICTION" as const,
+      sortOrder: 60,
+    },
+  ];
+  for (const cat of defaultCategories) {
+    const accountId = coaByCode.get(cat.accountCode);
+    if (!accountId) continue;
+    await prisma.transactionCategory.upsert({
+      where: { type_name: { type: cat.type, name: cat.name } },
+      update: {},
+      create: {
+        type: cat.type,
+        name: cat.name,
+        accountId,
+        defaultNetAssetClass: cat.defaultNetAssetClass,
+        sortOrder: cat.sortOrder,
+        isActive: true,
       },
     });
   }

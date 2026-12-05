@@ -19,10 +19,18 @@ export function FinanceShellNav({
 }) {
   const pathname = usePathname();
   const tabs: TabItem[] = [
+    { label: "Transaksi", href: "/admin/keuangan/transaksi", show: canViewFinance },
     { label: "Jurnal Umum", href: "/admin/keuangan/jurnal", show: canViewFinance },
     { label: "Buku Besar", href: "/admin/keuangan/buku-besar", show: canViewFinance },
     { label: "Neraca Saldo", href: "/admin/keuangan/neraca-saldo", show: canViewFinance },
     { label: "Bagan Akun & Kas", href: "/admin/keuangan/akun", show: canViewCoa },
+    { label: "Kategori", href: "/admin/keuangan/kategori", show: canViewFinance },
+    { label: "Pihak & Donor", href: "/admin/keuangan/pihak", show: canViewFinance },
+    {
+      label: "Approval",
+      href: "/admin/keuangan/kebijakan-approval",
+      show: canViewFinance,
+    },
     { label: "Tahun & Periode", href: "/admin/keuangan/periode", show: canViewFinance },
   ];
 

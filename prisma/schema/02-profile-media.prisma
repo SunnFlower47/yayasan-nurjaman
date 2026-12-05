@@ -34,8 +34,9 @@ model MediaAsset {
   logoProfiles    FoundationProfile[] @relation("ProfileLogo")
   faviconProfiles FoundationProfile[] @relation("ProfileFavicon")
   heroProfiles    FoundationProfile[] @relation("ProfileHero")
-  memberPhotos    Member[]            @relation("MemberPhoto")
-  memberKtaPhotos Member[]            @relation("MemberKtaPhoto")
+  memberPhotos           Member[]                @relation("MemberPhoto")
+  memberKtaPhotos        Member[]                @relation("MemberKtaPhoto")
+  transactionAttachments TransactionAttachment[]
 
   @@index([sha256])
   @@index([uploadedBy])
