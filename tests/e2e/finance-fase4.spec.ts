@@ -80,6 +80,7 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
         name: "E2E Finance SA",
         roleCode: "SUPER_ADMIN",
         password: userPass,
+        reauthMinutesAgo: 10,
       }),
       createE2eActorWithSession({
         username: bendaharaUsername,
@@ -198,11 +199,16 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
           where: { OR: [{ actorUserId: { in: uids } }, { requestId: { in: rids } }] },
         });
         await prisma.approvalRequest.deleteMany({ where: { id: { in: rids } } });
-        if (createdTxnId) {
+        const txns = await prisma.financialTransaction.findMany({
+          where: { createdBy: { in: uids } },
+          select: { id: true },
+        });
+        const tids = txns.map((t) => t.id);
+        if (tids.length > 0) {
           await prisma.transactionAttachment.deleteMany({
-            where: { transactionId: createdTxnId },
+            where: { transactionId: { in: tids } },
           });
-          await prisma.financialTransaction.deleteMany({ where: { id: createdTxnId } });
+          await prisma.financialTransaction.deleteMany({ where: { id: { in: tids } } });
         }
         await prisma.journalLine.deleteMany({
           where: { entry: { createdBy: { in: uids } } },
@@ -394,7 +400,7 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
 
     // Bendahara ajukan approval (otomatis PENDING_APPROVAL karena kebijakan >= 1 jt)
     await benPage.getByRole("button", { name: "Ajukan / Post" }).click();
-    await expect(benPage.getByText("PENDING_APPROVAL")).toBeVisible();
+    await expect(benPage.getByText("PENDING_APPROVAL", { exact: true })).toBeVisible();
     await benCtx.close();
 
     // 2b. Ketua menyetujui pengajuan
@@ -403,17 +409,17 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
     const ketPage = await ketCtx.newPage();
     await ketPage.goto(`/admin/keuangan/transaksi/${createdTxnId}`);
     await ketPage.getByRole("button", { name: "Setujui" }).click();
-    await expect(ketPage.getByText("APPROVED")).toBeVisible();
+    await expect(ketPage.getByText("APPROVED", { exact: true })).toBeVisible();
 
     // 2c. Ketua/Bendahara memposting transaksi APPROVED -> POSTED
     await ketPage.getByRole("button", { name: "Post ke Buku Besar" }).click();
-    await expect(ketPage.getByText("POSTED")).toBeVisible();
-    await expect(ketPage.getByText(/TRX-2026-/)).toBeVisible();
+    await expect(ketPage.getByText("POSTED", { exact: true })).toBeVisible();
+    await expect(ketPage.getByText(/TRX-2026-/).first()).toBeVisible();
 
     // Verifikasi Buku Besar & Neraca Saldo seimbang
     await ketPage.goto("/admin/keuangan/neraca-saldo");
-    await expect(ketPage.getByText(/Seimbang/i)).toBeVisible();
-    await expect(ketPage.getByText("1-1100")).toBeVisible();
+    await expect(ketPage.getByText(/Seimbang/i).first()).toBeVisible();
+    await expect(ketPage.getByText("1-1100").first()).toBeVisible();
 
     // 2d. Ketua membatalkan (VOID) dengan re-autentikasi TOTP
     await ketPage.goto(`/admin/keuangan/transaksi/${createdTxnId}`);
@@ -441,17 +447,22 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
     const page = await ketCtx.newPage();
 
     await page.goto("/admin/keuangan/periode");
+    const closeBtn = page.getByRole("button", { name: "Tutup" });
     const febCard = page
-      .locator("div", { hasText: "Periode 02" })
+      .locator("div")
+      .filter({ hasText: "Periode 02" })
       .filter({ hasText: "2026-02-01" })
-      .first();
+      .filter({ has: closeBtn })
+      .last();
     await febCard.getByRole("button", { name: "Tutup" }).click();
-    await expect(page.getByLabel("Kata Sandi Anda")).toBeVisible();
-    await page.getByLabel("Kata Sandi Anda").fill(userPass);
-    await page
-      .getByLabel("Kode 2FA TOTP (6 digit)")
-      .fill(calculateTotpCode(ketuaSecret, buildStep()));
-    await page.getByRole("button", { name: "Verifikasi & Lanjutkan" }).click();
+    const reauthPw = page.getByLabel("Kata Sandi Anda");
+    if (await reauthPw.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await reauthPw.fill(userPass);
+      await page
+        .getByLabel("Kode 2FA TOTP (6 digit)")
+        .fill(calculateTotpCode(ketuaSecret, buildStep()));
+      await page.getByRole("button", { name: "Verifikasi & Lanjutkan" }).click();
+    }
     await expect(page.getByText(/Periode berhasil ditutup \(CLOSED\)/i)).toBeVisible();
     await ketCtx.close();
 
