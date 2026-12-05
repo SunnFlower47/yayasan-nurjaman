@@ -1,0 +1,165 @@
+enum RestrictionType {
+  PURPOSE
+  TIME
+  PURPOSE_AND_TIME
+
+  @@map("restriction_type")
+}
+
+enum RestrictedFundStatus {
+  ACTIVE
+  FULLY_RELEASED
+  EXPIRED
+  CLOSED
+
+  @@map("restricted_fund_status")
+}
+
+enum ReleaseReason {
+  PURPOSE_MET
+  TIME_EXPIRED
+  OTHER
+
+  @@map("release_reason")
+}
+
+enum BudgetScope {
+  ORGANIZATION
+  PROJECT
+
+  @@map("budget_scope")
+}
+
+enum BudgetStatus {
+  DRAFT
+  APPROVED
+  SUPERSEDED
+
+  @@map("budget_status")
+}
+
+model RestrictedFund {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String               @unique @db.Text
+  name            String               @db.Text
+  purpose         String               @db.Text
+  donorPartyId    String?              @map("donor_party_id") @db.Uuid
+  projectId       String?              @map("project_id") @db.Uuid
+  restrictionType RestrictionType      @map("restriction_type")
+  expiresOn       DateTime?            @map("expires_on") @db.Date
+  targetAmount    BigInt?              @map("target_amount")
+  status          RestrictedFundStatus @default(ACTIVE)
+  notes           String?              @db.Text
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  donorParty       Party?                 @relation(fields: [donorPartyId], references: [id], onDelete: Restrict)
+  transactions     FinancialTransaction[]
+  journalLines     JournalLine[]
+  releases         RestrictionRelease[]
+  inKindDonations  InKindDonation[]
+
+  @@index([donorPartyId])
+  @@index([projectId])
+  @@index([status])
+  @@map("restricted_funds")
+}
+
+model RestrictionRelease {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restrictedFundId String        @map("restricted_fund_id") @db.Uuid
+  releaseDate      DateTime      @map("release_date") @db.Date
+  amount           BigInt
+  reason           ReleaseReason
+  journalEntryId   String        @unique @map("journal_entry_id") @db.Uuid
+  transactionId    String?       @map("transaction_id") @db.Uuid
+  notes            String?       @db.Text
+  createdBy        String        @map("created_by") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restrictedFund RestrictedFund        @relation(fields: [restrictedFundId], references: [id], onDelete: Restrict)
+  journalEntry   JournalEntry          @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  transaction    FinancialTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  creator        User                  @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([restrictedFundId])
+  @@index([transactionId])
+  @@index([createdBy])
+  @@map("restriction_releases")
+}
+
+model InKindDonation {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  donationDate     DateTime      @map("donation_date") @db.Date
+  donorPartyId     String?       @map("donor_party_id") @db.Uuid
+  description      String        @db.Text
+  quantity         Decimal?      @db.Decimal(14, 3)
+  unit             String?       @db.Text
+  estimatedValue   BigInt        @map("estimated_value")
+  valuationBasis   String?       @map("valuation_basis") @db.Text
+  netAssetClass    NetAssetClass @map("net_asset_class")
+  projectId        String?       @map("project_id") @db.Uuid
+  restrictedFundId String?       @map("restricted_fund_id") @db.Uuid
+  isRecognized     Boolean       @default(true) @map("is_recognized")
+  journalEntryId   String?       @unique @map("journal_entry_id") @db.Uuid
+  createdBy        String        @map("created_by") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  donorParty     Party?          @relation(fields: [donorPartyId], references: [id], onDelete: Restrict)
+  restrictedFund RestrictedFund? @relation(fields: [restrictedFundId], references: [id], onDelete: Restrict)
+  journalEntry   JournalEntry?   @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  creator        User            @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([donationDate])
+  @@index([donorPartyId])
+  @@index([restrictedFundId])
+  @@index([projectId])
+  @@index([createdBy])
+  @@map("in_kind_donations")
+}
+
+model BudgetVersion {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId String       @map("fiscal_year_id") @db.Uuid
+  scope        BudgetScope  @default(ORGANIZATION)
+  projectId    String?      @map("project_id") @db.Uuid
+  versionNo    Int          @map("version_no")
+  name         String       @db.Text
+  status       BudgetStatus @default(DRAFT)
+  approvedBy   String?      @map("approved_by") @db.Uuid
+  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz(6)
+  notes        String?      @db.Text
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  fiscalYear FiscalYear   @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  approver   User?        @relation(fields: [approvedBy], references: [id], onDelete: Restrict)
+  lines      BudgetLine[]
+
+  @@unique([fiscalYearId, projectId, versionNo])
+  @@index([fiscalYearId])
+  @@index([projectId])
+  @@index([status])
+  @@map("budget_versions")
+}
+
+model BudgetLine {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  budgetVersionId String   @map("budget_version_id") @db.Uuid
+  accountId       String   @map("account_id") @db.Uuid
+  periodNo        Int?     @map("period_no") @db.SmallInt
+  amount          BigInt
+  notes           String?  @db.Text
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  budgetVersion BudgetVersion  @relation(fields: [budgetVersionId], references: [id], onDelete: Cascade)
+  account       ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([budgetVersionId, accountId, periodNo])
+  @@index([budgetVersionId])
+  @@index([accountId])
+  @@map("budget_lines")
+}

@@ -84,9 +84,25 @@ export type {
   FinancialTransactionItem,
 } from "./types";
 
+export type {
+  RestrictionTypeValue,
+  RestrictedFundStatusValue,
+  ReleaseReasonValue,
+  BudgetScopeValue,
+  BudgetStatusValue,
+  RestrictedFundItem,
+  RestrictionReleaseItem,
+  InKindDonationItem,
+  BudgetLineComparisonItem,
+  BudgetVersionItem,
+} from "./types";
+
 export { partyCategoryService } from "./services/party-category.service";
 export { approvalService } from "./services/approval.service";
 export { transactionService } from "./services/transaction.service";
+export { restrictedFundService } from "./services/restricted-fund.service";
+export { inKindService } from "./services/in-kind.service";
+export { budgetService } from "./services/budget.service";
 
 export {
   upsertPartyAction,
@@ -104,6 +120,16 @@ export {
   submitOrPostTransactionAction,
   voidTransactionAction,
 } from "./actions/transaction.action";
+export {
+  upsertRestrictedFundAction,
+  createRestrictionReleaseAction,
+} from "./actions/restricted-fund.action";
+export { createInKindDonationAction } from "./actions/in-kind.action";
+export {
+  createBudgetVersionAction,
+  upsertBudgetLineAction,
+  approveBudgetVersionAction,
+} from "./actions/budget.action";
 
 export { CoaDraftBanner } from "./components/CoaDraftBanner";
 export { FinanceShellNav } from "./components/FinanceShellNav";
@@ -118,3 +144,6 @@ export { TransactionDetailView } from "./components/TransactionDetailView";
 export { PartiesManagerView } from "./components/PartiesManagerView";
 export { CategoriesManagerView } from "./components/CategoriesManagerView";
 export { ApprovalPoliciesView } from "./components/ApprovalPoliciesView";
+export { RestrictedFundsView } from "./components/RestrictedFundsView";
+export { InKindDonationsView } from "./components/InKindDonationsView";
+export { BudgetManagerView } from "./components/BudgetManagerView";

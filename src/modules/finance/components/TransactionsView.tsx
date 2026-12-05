@@ -12,6 +12,7 @@ import type {
   CashBankAccountItem,
   FinancialTransactionItem,
   PartyItem,
+  RestrictedFundItem,
   TransactionCategoryItem,
   TransactionStatusValue,
 } from "../types";
@@ -30,12 +31,14 @@ export function TransactionsView({
   cashBanks,
   categories,
   parties,
+  restrictedFunds = [],
   canCreate,
 }: {
   transactions: FinancialTransactionItem[];
   cashBanks: CashBankAccountItem[];
   categories: TransactionCategoryItem[];
   parties: PartyItem[];
+  restrictedFunds?: RestrictedFundItem[];
   canCreate: boolean;
 }) {
   const router = useRouter();
@@ -161,6 +164,7 @@ export function TransactionsView({
         cashBanks={cashBanks}
         categories={categories}
         parties={parties}
+        restrictedFunds={restrictedFunds}
         onClose={() => setOpenCreate(false)}
         onCreated={() => router.refresh()}
       />

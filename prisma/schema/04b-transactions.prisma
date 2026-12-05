@@ -66,8 +66,10 @@ model Party {
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  transactions FinancialTransaction[]
-  journalLines JournalLine[]
+  transactions    FinancialTransaction[]
+  journalLines    JournalLine[]
+  restrictedFunds RestrictedFund[]
+  inKindDonations InKindDonation[]
 
   @@index([deletedAt])
   @@map("parties")
@@ -118,15 +120,17 @@ model FinancialTransaction {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  cashBankAccount  CashBankAccount         @relation("TxnCashBank", fields: [cashBankAccountId], references: [id], onDelete: Restrict)
-  counterAccount   CashBankAccount?        @relation("TxnCounterAccount", fields: [counterAccountId], references: [id], onDelete: Restrict)
-  category         TransactionCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  party            Party?                  @relation(fields: [partyId], references: [id], onDelete: Restrict)
-  journalEntry     JournalEntry?           @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
-  creator          User                    @relation("TxnCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  poster           User?                   @relation("TxnPoster", fields: [postedBy], references: [id], onDelete: Restrict)
-  attachments      TransactionAttachment[]
-  approvalRequests ApprovalRequest[]
+  cashBankAccount     CashBankAccount         @relation("TxnCashBank", fields: [cashBankAccountId], references: [id], onDelete: Restrict)
+  counterAccount      CashBankAccount?        @relation("TxnCounterAccount", fields: [counterAccountId], references: [id], onDelete: Restrict)
+  category            TransactionCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  party               Party?                  @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  restrictedFund      RestrictedFund?         @relation(fields: [restrictedFundId], references: [id], onDelete: Restrict)
+  journalEntry        JournalEntry?           @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  creator             User                    @relation("TxnCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  poster              User?                   @relation("TxnPoster", fields: [postedBy], references: [id], onDelete: Restrict)
+  attachments         TransactionAttachment[]
+  approvalRequests    ApprovalRequest[]
+  restrictionReleases RestrictionRelease[]
 
   @@index([txnDate])
   @@index([status])

@@ -21,6 +21,13 @@ export function FinanceShellNav({
   const tabs: TabItem[] = [
     { label: "Transaksi", href: "/admin/keuangan/transaksi", show: canViewFinance },
     { label: "Jurnal Umum", href: "/admin/keuangan/jurnal", show: canViewFinance },
+    { label: "Dana Terikat", href: "/admin/keuangan/dana-terikat", show: canViewFinance },
+    {
+      label: "Donasi Non-Kas",
+      href: "/admin/keuangan/donasi-non-kas",
+      show: canViewFinance,
+    },
+    { label: "Anggaran", href: "/admin/keuangan/anggaran", show: canViewFinance },
     { label: "Buku Besar", href: "/admin/keuangan/buku-besar", show: canViewFinance },
     { label: "Neraca Saldo", href: "/admin/keuangan/neraca-saldo", show: canViewFinance },
     { label: "Bagan Akun & Kas", href: "/admin/keuangan/akun", show: canViewCoa },

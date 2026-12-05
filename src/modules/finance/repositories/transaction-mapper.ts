@@ -12,6 +12,7 @@ export const TXN_DETAIL_INCLUDE = {
   counterAccount: { select: { name: true, accountId: true } },
   category: { select: { name: true, accountId: true } },
   party: { select: { name: true } },
+  restrictedFund: { select: { name: true } },
   journalEntry: { select: { id: true, entryNo: true } },
   creator: { select: { name: true } },
   attachments: {
@@ -108,6 +109,21 @@ export function mapApprovalRequest(req: ApprovalReqShape): ApprovalRequestItem {
   };
 }
 
+function relName(obj: { name: string } | null | undefined): string | null {
+  return obj ? obj.name : null;
+}
+
+function mapTxnRelationNames(row: TxnWithIncludes) {
+  return {
+    counterAccountName: relName(row.counterAccount),
+    categoryName: relName(row.category),
+    partyName: relName(row.party),
+    restrictedFundName: relName(row.restrictedFund),
+    journalEntryNo: opt(row.journalEntry?.entryNo),
+    postedAt: formatTimestampIso(row.postedAt),
+  };
+}
+
 export function mapTransaction(row: TxnWithIncludes): FinancialTransactionItem {
   return {
     id: row.id,
@@ -117,26 +133,21 @@ export function mapTransaction(row: TxnWithIncludes): FinancialTransactionItem {
     cashBankAccountId: row.cashBankAccountId,
     cashBankAccountName: row.cashBankAccount.name,
     counterAccountId: row.counterAccountId,
-    counterAccountName: row.counterAccount?.name ?? null,
     categoryId: row.categoryId,
-    categoryName: row.category?.name ?? null,
     partyId: row.partyId,
-    partyName: row.party?.name ?? null,
     projectId: row.projectId,
     restrictedFundId: row.restrictedFundId,
-    restrictedFundName: null,
     netAssetClass: row.netAssetClass,
     amount: row.amount.toString(),
     description: row.description,
     referenceNo: row.referenceNo,
     status: row.status,
     journalEntryId: row.journalEntryId,
-    journalEntryNo: row.journalEntry?.entryNo ?? null,
     createdBy: row.createdBy,
     createdByName: row.creator.name,
-    postedAt: row.postedAt ? formatTimestampIso(row.postedAt) : null,
     voidReason: row.voidReason,
     version: row.version,
+    ...mapTxnRelationNames(row),
     attachments: row.attachments.map((att) => ({
       id: att.id,
       mediaAssetId: att.mediaAssetId,

@@ -175,3 +175,4 @@ export interface FinanceMutationResult<T = undefined> {
 }
 
 export * from "./transactions";
+export * from "./funds-budgets";

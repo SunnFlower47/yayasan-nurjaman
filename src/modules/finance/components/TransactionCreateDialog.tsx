@@ -5,20 +5,29 @@ import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { saveTransactionDraftAction } from "../actions/transaction.action";
-import { CounterOrCategorySelect } from "./CounterOrCategorySelect";
+import {
+  CounterOrCategorySelect,
+  PartyAndFundSelectors,
+} from "./CounterOrCategorySelect";
 import type {
   CashBankAccountItem,
   NetAssetClassValue,
   PartyItem,
+  RestrictedFundItem,
   TransactionCategoryItem,
   TransactionTypeValue,
 } from "../types";
+
+function optField(v: string): string | null {
+  return v.trim() || null;
+}
 
 export function TransactionCreateDialog({
   open,
   cashBanks,
   categories,
   parties,
+  restrictedFunds = [],
   onClose,
   onCreated,
 }: {
@@ -26,6 +35,7 @@ export function TransactionCreateDialog({
   cashBanks: CashBankAccountItem[];
   categories: TransactionCategoryItem[];
   parties: PartyItem[];
+  restrictedFunds?: RestrictedFundItem[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -35,6 +45,7 @@ export function TransactionCreateDialog({
   const [counterAccountId, setCounterAccountId] = useState(cashBanks[1]?.id ?? "");
   const [categoryId, setCategoryId] = useState("");
   const [partyId, setPartyId] = useState("");
+  const [restrictedFundId, setRestrictedFundId] = useState("");
   const [netAssetClass, setNetAssetClass] =
     useState<NetAssetClassValue>("WITHOUT_RESTRICTION");
   const [amount, setAmount] = useState("");
@@ -55,18 +66,19 @@ export function TransactionCreateDialog({
     e.preventDefault();
     setBusy(true);
     setErr(null);
-    const isTransfer = type === "TRANSFER";
+    const isTfr = type === "TRANSFER";
     const res = await saveTransactionDraftAction({
       type,
       txnDate,
       cashBankAccountId,
-      counterAccountId: isTransfer ? counterAccountId : null,
-      categoryId: isTransfer ? null : categoryId,
-      partyId: partyId || null,
-      netAssetClass: isTransfer ? null : netAssetClass,
+      counterAccountId: isTfr ? counterAccountId : null,
+      categoryId: isTfr ? null : categoryId,
+      partyId: optField(partyId),
+      restrictedFundId: isTfr ? null : optField(restrictedFundId),
+      netAssetClass: isTfr ? null : netAssetClass,
       amount: amount || "0",
       description,
-      referenceNo: referenceNo || null,
+      referenceNo: optField(referenceNo),
     });
     setBusy(false);
     if (!res.success) {
@@ -154,36 +166,17 @@ export function TransactionCreateDialog({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {type !== "TRANSFER" && (
-              <label className="text-xs font-medium text-stone-700">
-                Klasifikasi Aset Neto (ISAK 35)
-                <select
-                  value={netAssetClass}
-                  onChange={(e) => setNetAssetClass(e.target.value as NetAssetClassValue)}
-                  className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-                >
-                  <option value="WITHOUT_RESTRICTION">Tanpa Pembatasan</option>
-                  <option value="WITH_RESTRICTION">Dengan Pembatasan</option>
-                </select>
-              </label>
-            )}
-            <label className="text-xs font-medium text-stone-700">
-              Pihak Terkait (Opsional)
-              <select
-                value={partyId}
-                onChange={(e) => setPartyId(e.target.value)}
-                className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-              >
-                <option value="">-- Tanpa Pihak --</option>
-                {parties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <PartyAndFundSelectors
+            type={type}
+            netAssetClass={netAssetClass}
+            partyId={partyId}
+            restrictedFundId={restrictedFundId}
+            parties={parties}
+            restrictedFunds={restrictedFunds}
+            onNetAssetChange={setNetAssetClass}
+            onPartyChange={setPartyId}
+            onFundChange={setRestrictedFundId}
+          />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="text-xs font-medium text-stone-700 sm:col-span-2">

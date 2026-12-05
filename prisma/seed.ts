@@ -76,6 +76,8 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "period.reopen",
       "finance.approve",
       "finance.manage_policies",
+      "finance.release_funds",
+      "finance.manage_budgets",
     ],
   },
   {
@@ -121,6 +123,9 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "finance.create",
       "finance.manage_parties",
       "finance.manage_categories",
+      "finance.manage_funds",
+      "finance.manage_in_kind",
+      "finance.manage_budgets",
     ],
   },
   {

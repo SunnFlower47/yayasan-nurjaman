@@ -80,4 +80,28 @@ export const FINANCE_PERMISSIONS = [
     action: "manage_categories",
     description: "Mengelola kategori transaksi operasional dan pemetaan akun COA",
   },
+  {
+    code: "finance.manage_funds",
+    module: "finance",
+    action: "manage_funds",
+    description: "Mengelola master dan status dana terikat ISAK 35",
+  },
+  {
+    code: "finance.release_funds",
+    module: "finance",
+    action: "release_funds",
+    description: "Mencatat pelepasan pembatasan dana terikat (restriction releases)",
+  },
+  {
+    code: "finance.manage_in_kind",
+    module: "finance",
+    action: "manage_in_kind",
+    description: "Mencatat penerimaan donasi non-kas (diakui di neraca atau CaLK)",
+  },
+  {
+    code: "finance.manage_budgets",
+    module: "finance",
+    action: "manage_budgets",
+    description: "Menyusun, mengunci/menyetujui, dan merevisi pagu anggaran",
+  },
 ] as const;

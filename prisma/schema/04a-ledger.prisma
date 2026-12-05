@@ -90,8 +90,9 @@ model FiscalYear {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  closer  User?              @relation(fields: [closedBy], references: [id], onDelete: Restrict)
-  periods AccountingPeriod[]
+  closer         User?              @relation(fields: [closedBy], references: [id], onDelete: Restrict)
+  periods        AccountingPeriod[]
+  budgetVersions BudgetVersion[]
 
   @@index([closedBy])
   @@map("fiscal_years")
@@ -159,6 +160,7 @@ model ChartOfAccount {
   cashBankAccount       CashBankAccount?
   journalLines          JournalLine[]
   transactionCategories TransactionCategory[]
+  budgetLines           BudgetLine[]
 
   @@index([parentId])
   @@index([type])
@@ -209,6 +211,8 @@ model JournalEntry {
   lines                JournalLine[]
   financialTransaction FinancialTransaction?
   approvalRequests     ApprovalRequest[]
+  restrictionRelease   RestrictionRelease?
+  inKindDonation       InKindDonation?
 
   @@index([periodId])
   @@index([entryDate])
@@ -233,9 +237,10 @@ model JournalLine {
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  entry   JournalEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  party   Party?         @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  entry          JournalEntry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account        ChartOfAccount  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  restrictedFund RestrictedFund? @relation(fields: [restrictedFundId], references: [id], onDelete: Restrict)
+  party          Party?          @relation(fields: [partyId], references: [id], onDelete: Restrict)
 
   @@unique([entryId, lineNo])
   @@index([entryId])
