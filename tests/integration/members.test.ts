@@ -407,4 +407,104 @@ describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jaba
       where: { id: { in: secEvents.map((e) => e.id) } },
     });
   });
+
+  it("6. Tambah anggota dengan jabatan & KTA manual vs KTA otomatis tanpa celah", async () => {
+    const { MemberWriteRepository } =
+      await import("../../src/modules/members/repositories/member-write.repository");
+    const { MemberKtaRepository } =
+      await import("../../src/modules/members/repositories/member-kta.repository");
+    const e2eWriteRepo = new MemberWriteRepository(e2ePrisma);
+    const e2eKtaRepo = new MemberKtaRepository(e2ePrisma);
+    const e2eKetua = await e2ePrisma.memberPosition.findFirstOrThrow({
+      where: { code: "KETUA" },
+    });
+
+    const manualKta = `KTA-MNL-${Date.now()}`;
+    const idsToClean: string[] = [];
+
+    try {
+      const withPosAndKta = await e2eWriteRepo.createMember({
+        fullName: "Pengurus Dengan Jabatan & KTA",
+        gender: null,
+        birthPlace: null,
+        birthDate: null,
+        nik: null,
+        address: null,
+        phone: null,
+        email: null,
+        joinedOn: "2026-04-01",
+        showPublic: false,
+        notes: null,
+        positionId: e2eKetua.id,
+        decreeRef: "SK-KETUA-01",
+        ktaNo: manualKta,
+      });
+      idsToClean.push(withPosAndKta.id);
+
+      const createdDetail = await e2ePrisma.member.findUniqueOrThrow({
+        where: { id: withPosAndKta.id },
+        include: { positionHistory: { include: { position: true } } },
+      });
+      expect(createdDetail.ktaStatus).toBe("ISSUED");
+      expect(createdDetail.ktaNo).toBe(manualKta);
+      expect(createdDetail.ktaIssuedOn).not.toBeNull();
+      expect(createdDetail.positionHistory.map((h) => h.position.name)).toContain(
+        "Ketua"
+      );
+
+      await expect(
+        e2eWriteRepo.createMember({
+          fullName: "Duplikat KTA Aktif",
+          gender: null,
+          birthPlace: null,
+          birthDate: null,
+          nik: null,
+          address: null,
+          phone: null,
+          email: null,
+          joinedOn: "2026-04-02",
+          showPublic: false,
+          notes: null,
+          ktaNo: manualKta,
+        })
+      ).rejects.toThrow(/Nomor KTA sudah digunakan/);
+
+      const noKtaMember = await e2eWriteRepo.createMember({
+        fullName: "Anggota KTA Otomatis",
+        gender: null,
+        birthPlace: null,
+        birthDate: null,
+        nik: null,
+        address: null,
+        phone: null,
+        email: null,
+        joinedOn: "2026-04-03",
+        showPublic: false,
+        notes: null,
+      });
+      idsToClean.push(noKtaMember.id);
+
+      const beforeIssue = await e2ePrisma.member.findUniqueOrThrow({
+        where: { id: noKtaMember.id },
+      });
+      expect(beforeIssue.ktaStatus).toBe("NOT_ISSUED");
+      expect(beforeIssue.ktaNo).toBeNull();
+
+      const issued = await e2eKtaRepo.updateKtaMetadata({
+        memberId: noKtaMember.id,
+        version: beforeIssue.version,
+        ktaStatus: "ISSUED",
+        ktaNo: null,
+        ktaIssuedOn: "2026-04-05",
+      });
+      expect(issued.ktaNo).toMatch(/^KTA-2026-\d{5}$/);
+    } finally {
+      if (idsToClean.length > 0) {
+        await e2ePrisma.memberPositionHistory.deleteMany({
+          where: { memberId: { in: idsToClean } },
+        });
+        await e2ePrisma.member.deleteMany({ where: { id: { in: idsToClean } } });
+      }
+    }
+  });
 });

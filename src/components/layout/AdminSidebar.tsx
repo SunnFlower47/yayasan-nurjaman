@@ -15,6 +15,7 @@ import {
   Briefcase,
   BookOpen,
   Wallet,
+  Settings,
 } from "lucide-react";
 import clsx from "clsx";
 import type { SystemPermissionCode } from "@/modules/auth";
@@ -71,6 +72,12 @@ const navItems: NavItem[] = [
     permission: "roles.view",
   },
   { name: "Jejak Audit", href: "/admin/audit", icon: History, permission: "audit.view" },
+  {
+    name: "Pengaturan",
+    href: "/admin/pengaturan",
+    icon: Settings,
+    permission: "settings.view",
+  },
   { name: "Keamanan 2FA", href: "/admin/keamanan", icon: Shield },
   { name: "Ganti Sandi", href: "/ganti-password", icon: KeyRound },
 ];

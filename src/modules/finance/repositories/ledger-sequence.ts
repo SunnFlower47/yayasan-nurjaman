@@ -12,6 +12,7 @@ const SCOPE_PREFIX_MAP: Record<SequenceScope, string> = {
   JOURNAL: "JRN",
   TRANSACTION: "TRX",
   MEMBER: "ANG",
+  KTA: "KTA",
   WHT_SLIP: "BUP",
 };
 

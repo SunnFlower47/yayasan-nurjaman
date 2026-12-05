@@ -226,6 +226,7 @@ export function MemberTableView({
 
       <CreateMemberDialog
         open={createOpen}
+        positions={positions.filter((p) => p.isActive)}
         onClose={() => setCreateOpen(false)}
         onCreated={() => router.refresh()}
       />

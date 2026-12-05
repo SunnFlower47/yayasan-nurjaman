@@ -112,7 +112,7 @@ export async function removeMemberAssetAction(input: {
 
 export async function updateMemberKtaAction(
   input: UpdateMemberKtaInput
-): Promise<MemberMutationResult> {
+): Promise<MemberMutationResult<{ ktaNo: string | null; ktaIssuedOn: string | null }>> {
   const guard = await guardMemberAction(await headers(), "kta.manage");
   if (!guard.ok) return { success: false, error: guard.error };
 
@@ -125,10 +125,10 @@ export async function updateMemberKtaAction(
   }
 
   try {
-    await memberKtaService.updateMemberKta(parsed.data, guard.actor);
+    const data = await memberKtaService.updateMemberKta(parsed.data, guard.actor);
     revalidatePath("/admin/anggota");
     revalidatePath(`/admin/anggota/${parsed.data.memberId}`);
-    return { success: true };
+    return { success: true, data };
   } catch (err: unknown) {
     return toMemberErrorResult(err, "Gagal memperbarui data KTA anggota.");
   }

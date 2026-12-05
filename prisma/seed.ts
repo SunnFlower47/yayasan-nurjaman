@@ -7,7 +7,11 @@ import {
   syncDefaultMissions,
   syncDefaultSocialLinks,
 } from "./seeds/profile-seed";
-import { syncMemberNumberSequence, syncMemberPositions } from "./seeds/members-seed";
+import {
+  syncKtaFormatSetting,
+  syncMemberNumberSequence,
+  syncMemberPositions,
+} from "./seeds/members-seed";
 import { syncFinanceDraftSeeds } from "./seeds/finance-seed";
 
 function getMigratorDatabaseUrl(): string {
@@ -299,6 +303,7 @@ async function main() {
     await syncDefaultMissions(prisma);
     await syncDefaultSocialLinks(prisma);
     await syncFinanceDraftSeeds(prisma, adminUserId);
+    await syncKtaFormatSetting(prisma, adminUserId);
   }
   await syncMemberPositions(prisma);
   await syncMemberNumberSequence(prisma);

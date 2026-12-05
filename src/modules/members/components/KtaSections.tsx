@@ -43,9 +43,12 @@ export function KtaFormSection(p: {
             disabled={!p.canManageKta || p.busy}
             value={p.noValue}
             onChange={(e) => p.onNo(e.target.value)}
-            placeholder="Misal: KTA-YNBP-001"
+            placeholder="Kosongkan untuk nomor otomatis"
             className="w-full rounded-md border border-stone-300 px-3 py-1.5 text-sm"
           />
+          <p className="mt-1 text-[11px] text-stone-500">
+            Kosongkan untuk mengisi otomatis sesuai format di menu Pengaturan saat terbit.
+          </p>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-stone-700">

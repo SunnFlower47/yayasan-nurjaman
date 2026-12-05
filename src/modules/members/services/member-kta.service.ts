@@ -122,11 +122,12 @@ export class MemberKtaService {
       ktaIssuedOn: string | null;
     },
     actor: MemberActorContext
-  ): Promise<void> {
+  ): Promise<{ ktaNo: string | null; ktaIssuedOn: string | null }> {
     const existing = await memberReadRepository.findDetailById(params.memberId);
     if (!existing) throw new NotFoundError("Data anggota tidak ditemukan.");
 
-    await memberKtaRepository.updateKtaMetadata(params);
+    const saved = await memberKtaRepository.updateKtaMetadata(params);
+    const savedIssuedOnStr = formatIsoDateOnly(saved.ktaIssuedOn) || null;
 
     await writeAudit({
       actorUserId: actor.actorUserId,
@@ -140,13 +141,15 @@ export class MemberKtaService {
       },
       after: {
         ktaStatus: params.ktaStatus,
-        ktaNo: params.ktaNo,
-        ktaIssuedOn: params.ktaIssuedOn,
+        ktaNo: saved.ktaNo,
+        ktaIssuedOn: savedIssuedOnStr,
       },
       ip: actor.ip,
       userAgent: actor.userAgent,
       requestId: actor.requestId,
     });
+
+    return { ktaNo: saved.ktaNo, ktaIssuedOn: savedIssuedOnStr };
   }
 }
 

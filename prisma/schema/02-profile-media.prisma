@@ -107,6 +107,7 @@ enum SequenceScope {
   JOURNAL
   TRANSACTION
   MEMBER
+  KTA
   WHT_SLIP
 
   @@map("sequence_scope")

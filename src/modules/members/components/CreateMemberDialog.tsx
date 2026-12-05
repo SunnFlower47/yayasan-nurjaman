@@ -6,15 +6,46 @@ import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
 import { Alert } from "@/components/shared/Alert";
 import { createMemberAction } from "../actions/member-mutations.action";
+import type { MemberPositionItem } from "../types";
+import { CreateMemberExtras } from "./CreateMemberExtras";
 
 interface CreateMemberDialogProps {
   open: boolean;
+  positions: MemberPositionItem[];
   onClose: () => void;
-  onCreated: (created: { id: string; memberNo: string }) => void;
+  onCreated: (created: { id: string; memberNo: string; ktaNo: string | null }) => void;
+}
+
+function buildCreatePayload(fields: {
+  fullName: string;
+  gender: "" | "L" | "P";
+  nik: string;
+  phone: string;
+  email: string;
+  address: string;
+  joinedOn: string;
+  positionId: string;
+  decreeRef: string;
+  ktaNo: string;
+}) {
+  return {
+    fullName: fields.fullName,
+    gender: fields.gender || null,
+    nik: fields.nik.trim() || undefined,
+    phone: fields.phone.trim() || undefined,
+    email: fields.email.trim() || undefined,
+    address: fields.address.trim() || undefined,
+    joinedOn: fields.joinedOn,
+    positionId: fields.positionId || null,
+    decreeRef: fields.positionId ? fields.decreeRef.trim() || undefined : undefined,
+    ktaNo: fields.ktaNo.trim() || undefined,
+    showPublic: false,
+  };
 }
 
 export function CreateMemberDialog({
   open,
+  positions,
   onClose,
   onCreated,
 }: CreateMemberDialogProps) {
@@ -25,35 +56,50 @@ export function CreateMemberDialog({
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
   const [joinedOn, setJoinedOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [positionId, setPositionId] = useState("");
+  const [decreeRef, setDecreeRef] = useState("");
+  const [ktaNo, setKtaNo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
+
+  function resetFields() {
+    setFullName("");
+    setGender("");
+    setNik("");
+    setPhone("");
+    setEmail("");
+    setAddress("");
+    setPositionId("");
+    setDecreeRef("");
+    setKtaNo("");
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const res = await createMemberAction({
-        fullName,
-        gender: gender || null,
-        nik: nik.trim() || undefined,
-        phone: phone.trim() || undefined,
-        email: email.trim() || undefined,
-        address: address.trim() || undefined,
-        joinedOn,
-        showPublic: false,
-      });
+      const res = await createMemberAction(
+        buildCreatePayload({
+          fullName,
+          gender,
+          nik,
+          phone,
+          email,
+          address,
+          joinedOn,
+          positionId,
+          decreeRef,
+          ktaNo,
+        })
+      );
       if (!res.success || !res.data) {
         setError(res.error ?? "Gagal mendaftarkan anggota.");
         return;
       }
-      setFullName("");
-      setNik("");
-      setPhone("");
-      setEmail("");
-      setAddress("");
+      resetFields();
       onClose();
       onCreated(res.data);
     } finally {
@@ -155,6 +201,15 @@ export function CreateMemberDialog({
             name="address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
+          />
+          <CreateMemberExtras
+            positions={positions}
+            positionId={positionId}
+            decreeRef={decreeRef}
+            ktaNo={ktaNo}
+            onPositionId={setPositionId}
+            onDecreeRef={setDecreeRef}
+            onKtaNo={setKtaNo}
           />
           <div className="flex justify-end gap-2 pt-3">
             <Button

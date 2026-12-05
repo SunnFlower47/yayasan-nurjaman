@@ -123,7 +123,7 @@ _Catatan: Singleton, v._
 
 | Kolom        | Tipe     | Null  | Keterangan                                        |
 | :----------- | :------- | :---- | :------------------------------------------------ |
-| `scope`      | enum     | Tidak | JOURNAL, TRANSACTION, MEMBER, WHT_SLIP, dst.      |
+| `scope`      | enum     | Tidak | JOURNAL, TRANSACTION, MEMBER, KTA, WHT_SLIP, dst. |
 | `year`       | int      | Ya    | Null bila nomor urut tidak direset per tahun buku |
 | `prefix`     | text     | Ya    | Awalan nomor registrasi                           |
 | `next_value` | bigint   | Tidak | Nilai urutan berikutnya                           |
