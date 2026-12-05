@@ -64,7 +64,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Setup Linux Migrations Symlink
-        run: ln -sf ../migrations prisma/schema/migrations
+        run: |
+          ln -sf ../migrations prisma/schema/migrations
+          pnpm prisma generate
 
       - name: Initialize PostgreSQL Roles (Least Privilege)
         env:
@@ -92,6 +94,10 @@ jobs:
       - name: Seed Database
         env:
           DATABASE_URL: postgresql://db_migrator:migrator_secure_pass_123!@localhost:5432/yayasan_db?schema=public
+          # Nilai dummy khusus CI untuk database uji sementara (bukan rahasia produksi)
+          INITIAL_ADMIN_USERNAME: ci_admin
+          INITIAL_ADMIN_EMAIL: ci-admin@test.local
+          INITIAL_ADMIN_PASSWORD: CiTest#Admin2026!YayasanPurwakarta
         run: pnpm db:seed
 
       - name: Scan Secrets & Leak Prevention
