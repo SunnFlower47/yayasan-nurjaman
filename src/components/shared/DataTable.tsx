@@ -1,29 +1,20 @@
-/**
- * src/components/shared/DataTable.tsx
- * Komponen tabel data generik terstandarisasi untuk modul institusional yayasan.
- * Mematuhi panduan UI-UX-RULES (angka rata kanan, state loading/kosong/error).
- */
+"use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { cn } from "@/lib/class-names";
 import { Alert } from "./Alert";
-import { Button } from "./Button";
+import { EmptyState } from "./EmptyState";
+import { Pagination, type PaginationProps } from "./Pagination";
+import {
+  DataTableHeader,
+  DataTableToolbar,
+  getAlignClass,
+  type ColumnDef,
+  type TableDensity,
+  type TableSortState,
+} from "./DataTableParts";
 
-export interface ColumnDef<T> {
-  key: string;
-  header: string;
-  align?: "left" | "center" | "right" | undefined;
-  className?: string | undefined;
-  render?: ((item: T, index: number) => React.ReactNode) | undefined;
-}
-
-export interface PaginationProps {
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  pageSize: number;
-  onPageChange?: ((page: number) => void) | undefined;
-  basePath?: string | undefined;
-}
+export type { ColumnDef, PaginationProps, TableDensity, TableSortState };
 
 export interface DataTableProps<T> {
   columns: ColumnDef<T>[];
@@ -31,190 +22,164 @@ export interface DataTableProps<T> {
   keyExtractor?: ((item: T, index: number) => string) | undefined;
   loading?: boolean | undefined;
   error?: string | null | undefined;
+  emptyTitle?: string | undefined;
   emptyMessage?: string | undefined;
+  emptyActionLabel?: string | undefined;
+  onEmptyAction?: (() => void) | undefined;
+  density?: TableDensity | undefined;
+  densityToggleable?: boolean | undefined;
+  onDensityChange?: ((next: TableDensity) => void) | undefined;
+  toolbar?: React.ReactNode | undefined;
+  sortState?: TableSortState | undefined;
+  onSortChange?: ((key: string) => void) | undefined;
+  rowActions?: ((item: T, index: number) => React.ReactNode) | undefined;
   pagination?: PaginationProps | undefined;
 }
 
-function TableHeader<T>({ columns }: { columns: ColumnDef<T>[] }) {
+function DataTableSkeletonRows<T>(p: {
+  columns: ColumnDef<T>[];
+  hasActions: boolean;
+  cellPad: string;
+}) {
   return (
-    <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold uppercase tracking-wider text-stone-500">
-      <tr>
-        {columns.map((col) => {
-          const alignClass =
-            col.align === "right"
-              ? "text-right"
-              : col.align === "center"
-                ? "text-center"
-                : "text-left";
-          return (
-            <th
-              key={col.key}
-              scope="col"
-              className={`px-4 py-3.5 sm:px-6 ${alignClass} ${col.className ?? ""}`}
-            >
-              {col.header}
-            </th>
-          );
-        })}
-      </tr>
-    </thead>
-  );
-}
-
-function TableSkeleton<T>({ columns }: { columns: ColumnDef<T>[] }) {
-  return (
-    <tbody className="divide-y divide-stone-100 bg-white">
-      {Array.from({ length: 5 }).map((_, idx) => (
-        <tr key={idx} className="animate-pulse">
-          {columns.map((col) => (
-            <td key={col.key} className="px-4 py-4 sm:px-6">
-              <div className="h-4 w-3/4 rounded bg-stone-100" />
+    <tbody className="divide-y divide-border bg-card">
+      {Array.from({ length: 4 }).map((_, idx) => (
+        <tr key={idx} className="animate-pulse motion-reduce:animate-none">
+          {p.columns.map((col) => (
+            <td key={col.key} className={p.cellPad}>
+              <div className="h-4 w-3/4 rounded bg-neutral-200" />
             </td>
           ))}
+          {p.hasActions && (
+            <td className={p.cellPad}>
+              <div className="ml-auto h-4 w-12 rounded bg-neutral-200" />
+            </td>
+          )}
         </tr>
       ))}
     </tbody>
   );
 }
 
-function TablePagination({ pagination }: { pagination: PaginationProps }) {
-  const { currentPage, totalPages, totalItems, onPageChange, basePath } = pagination;
-  const hasPrev = currentPage > 1;
-  const hasNext = currentPage < totalPages;
+function renderCellContent<T>(
+  item: T,
+  col: ColumnDef<T>,
+  rowIndex: number
+): React.ReactNode {
+  if (col.render) return col.render(item, rowIndex);
+  const rawVal = (item as Record<string, unknown>)[col.key];
+  return (rawVal as React.ReactNode) ?? "-";
+}
 
+function DataTableRows<T>(p: {
+  columns: ColumnDef<T>[];
+  data: T[];
+  keyExtractor?: ((item: T, index: number) => string) | undefined;
+  rowActions?: ((item: T, index: number) => React.ReactNode) | undefined;
+  cellPad: string;
+}) {
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-4 py-3 sm:flex-row sm:px-6">
-      <p className="text-xs text-stone-500">
-        Menampilkan halaman{" "}
-        <span className="font-semibold text-stone-900">{currentPage}</span> dari{" "}
-        <span className="font-semibold text-stone-900">{totalPages}</span> ({totalItems}{" "}
-        total catatan)
-      </p>
-      <div className="flex items-center gap-2">
-        {basePath ? (
-          <>
-            <a
-              href={hasPrev ? `${basePath}?page=${currentPage - 1}` : undefined}
-              className={`rounded border px-2.5 py-1 text-xs font-medium ${
-                hasPrev
-                  ? "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
-                  : "pointer-events-none border-stone-200 text-stone-300"
-              }`}
-            >
-              Sebelumnya
-            </a>
-            <a
-              href={hasNext ? `${basePath}?page=${currentPage + 1}` : undefined}
-              className={`rounded border px-2.5 py-1 text-xs font-medium ${
-                hasNext
-                  ? "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
-                  : "pointer-events-none border-stone-200 text-stone-300"
-              }`}
-            >
-              Berikutnya
-            </a>
-          </>
-        ) : (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!hasPrev}
-              onClick={() => onPageChange?.(currentPage - 1)}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!hasNext}
-              onClick={() => onPageChange?.(currentPage + 1)}
-            >
-              Berikutnya
-            </Button>
-          </>
-        )}
+    <tbody className="divide-y divide-border bg-card">
+      {p.data.map((item, rowIndex) => {
+        const rowKey = p.keyExtractor ? p.keyExtractor(item, rowIndex) : String(rowIndex);
+        return (
+          <tr key={rowKey} className="hover:bg-neutral-50/80 transition-colors">
+            {p.columns.map((col) => (
+              <td
+                key={col.key}
+                className={cn(p.cellPad, getAlignClass(col.align), col.className)}
+              >
+                {renderCellContent(item, col, rowIndex)}
+              </td>
+            ))}
+            {p.rowActions && (
+              <td className={cn(p.cellPad, "whitespace-nowrap text-right")}>
+                {p.rowActions(item, rowIndex)}
+              </td>
+            )}
+          </tr>
+        );
+      })}
+    </tbody>
+  );
+}
+
+function DataTableBodyContent<T>(p: {
+  props: DataTableProps<T>;
+  density: TableDensity;
+  cellPad: string;
+}) {
+  const { props, density, cellPad } = p;
+  if (!props.loading && props.data.length === 0) {
+    return (
+      <div className="p-4">
+        <EmptyState
+          title={props.emptyTitle ?? "Belum ada data"}
+          description={
+            props.emptyMessage ?? "Tidak ada catatan yang sesuai kriteria saat ini."
+          }
+          actionLabel={props.emptyActionLabel}
+          onAction={props.onEmptyAction}
+        />
       </div>
+    );
+  }
+  return (
+    <div className="w-full overflow-x-auto">
+      <table className="w-full border-collapse text-left text-foreground">
+        <DataTableHeader
+          columns={props.columns}
+          hasActions={Boolean(props.rowActions)}
+          density={density}
+          sortState={props.sortState}
+          onSortChange={props.onSortChange}
+        />
+        {props.loading ? (
+          <DataTableSkeletonRows
+            columns={props.columns}
+            hasActions={Boolean(props.rowActions)}
+            cellPad={cellPad}
+          />
+        ) : (
+          <DataTableRows
+            columns={props.columns}
+            data={props.data}
+            keyExtractor={props.keyExtractor}
+            rowActions={props.rowActions}
+            cellPad={cellPad}
+          />
+        )}
+      </table>
     </div>
   );
 }
 
-export function DataTable<T>({
-  columns,
-  data,
-  keyExtractor,
-  loading,
-  error,
-  emptyMessage = "Tidak ada data yang tersedia.",
-  pagination,
-}: DataTableProps<T>) {
-  if (error) {
+export function DataTable<T>(props: DataTableProps<T>) {
+  const [internalDensity, setInternalDensity] = useState<TableDensity>("comfortable");
+  const density = props.density ?? internalDensity;
+  const setDensity = props.onDensityChange ?? setInternalDensity;
+  const cellPad = density === "dense" ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm";
+
+  if (props.error) {
     return (
-      <div className="p-4">
-        <Alert variant="danger" title="Terjadi Kesalahan">
-          {error}
-        </Alert>
-      </div>
+      <Alert variant="danger" title="Gagal memuat tabel data">
+        {props.error}
+      </Alert>
     );
   }
 
   return (
-    <div className="shadow-xs overflow-hidden rounded-xl border border-stone-200 bg-white">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-stone-600">
-          <TableHeader columns={columns} />
-          {loading ? (
-            <TableSkeleton columns={columns} />
-          ) : data.length === 0 ? (
-            <tbody className="bg-white">
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-6 py-12 text-center text-sm text-stone-400"
-                >
-                  {emptyMessage}
-                </td>
-              </tr>
-            </tbody>
-          ) : (
-            <tbody className="divide-y divide-stone-100 bg-white">
-              {data.map((item, rowIdx) => {
-                const rowKey = keyExtractor
-                  ? keyExtractor(item, rowIdx)
-                  : ((item as Record<string, unknown>)["id"] as string) || String(rowIdx);
-                return (
-                  <tr key={rowKey} className="transition-colors hover:bg-stone-50/70">
-                    {columns.map((col) => {
-                      const alignClass =
-                        col.align === "right"
-                          ? "text-right"
-                          : col.align === "center"
-                            ? "text-center"
-                            : "text-left";
-                      const val = (item as Record<string, unknown>)[col.key];
-                      return (
-                        <td
-                          key={col.key}
-                          className={`px-4 py-3.5 sm:px-6 ${alignClass} ${col.className ?? ""}`}
-                        >
-                          {col.render
-                            ? col.render(item, rowIdx)
-                            : val !== null && val !== undefined
-                              ? String(val)
-                              : "-"}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          )}
-        </table>
-      </div>
-      {pagination && <TablePagination pagination={pagination} />}
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <DataTableToolbar
+        toolbar={props.toolbar}
+        density={density}
+        densityToggleable={props.densityToggleable === true}
+        onDensityChange={setDensity}
+      />
+      <DataTableBodyContent props={props} density={density} cellPad={cellPad} />
+      {props.pagination && props.pagination.totalItems > 0 && (
+        <Pagination {...props.pagination} />
+      )}
     </div>
   );
 }
