@@ -293,7 +293,7 @@ test.describe("E2E Profil Yayasan & Tata Kelola Kelembagaan", () => {
 
     // Reload untuk verifikasi sidebar menampilkan nama & logo dari database
     await page.reload();
-    const sidebarLogo = page.locator("aside img[alt='Logo']");
+    const sidebarLogo = page.locator(`aside img[alt="Logo ${updatedName}"]`);
     await expect(sidebarLogo).toBeVisible();
     expect(await sidebarLogo.getAttribute("src")).toBe(uploadedSrc);
     await expect(page.locator("aside")).toContainText(updatedName);

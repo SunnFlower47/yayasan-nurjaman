@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, UserCog } from "lucide-react";
+import { UserCog } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import type { LinkableMemberOption, RoleMatrixItem, UserDetailRecord } from "../types";
 import { UserEditForm } from "./UserEditForm";
@@ -42,14 +41,12 @@ export function UserDetailView({
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/admin/pengguna"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900"
-      >
-        <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Pengguna
-      </Link>
-
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Pengguna", href: "/admin/pengguna" },
+          { label: `@${user.username}` },
+        ]}
         title={`${user.name} (@${user.username})`}
         description={`Status: ${user.status === "ACTIVE" ? "Aktif" : "Nonaktif"} · 2FA: ${user.hasTwoFactor ? "Aktif" : "Belum Terdaftar"}`}
         icon={<UserCog className="h-5 w-5" />}
@@ -67,7 +64,7 @@ export function UserDetailView({
       />
 
       <UserMemberLinkPanel
-        key={`member-link-${user.id}-${user.version}`}
+        key={`member-link-${user.id}`}
         user={user}
         availableMembers={availableMembers}
         canUpdate={permissions.canUpdate}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/shared/Input";
+import { Textarea } from "@/components/shared/Textarea";
 import type { UpdateFoundationProfileInput } from "../schemas/profile.schema";
 
 interface Props {
@@ -10,122 +12,69 @@ interface Props {
 
 export function ProfileIdentityTab({ formData, onChange, disabled }: Props) {
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-xs font-semibold uppercase tracking-wider text-stone-700"
-          >
-            Nama Resmi Yayasan <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            required
-            value={formData.name}
-            onChange={(e) => onChange("name", e.target.value)}
-            disabled={disabled}
-            className="shadow-xs focus:outline-hidden mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="shortName"
-            className="block text-xs font-semibold uppercase tracking-wider text-stone-700"
-          >
-            Nama Singkat / Panggilan
-          </label>
-          <input
-            id="shortName"
-            name="shortName"
-            type="text"
-            value={formData.shortName ?? ""}
-            onChange={(e) => onChange("shortName", e.target.value || null)}
-            disabled={disabled}
-            className="shadow-xs focus:outline-hidden mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label
-          htmlFor="tagline"
-          className="block text-xs font-semibold uppercase tracking-wider text-stone-700"
-        >
-          Semboyan / Tagline Lembaga
-        </label>
-        <input
-          id="tagline"
-          name="tagline"
-          type="text"
-          value={formData.tagline ?? ""}
-          onChange={(e) => onChange("tagline", e.target.value || null)}
-          disabled={disabled}
-          placeholder="Contoh: Mengabdi untuk Umat dan Kemaslahatan Bersama"
-          className="shadow-xs focus:outline-hidden mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="description"
-          className="block text-xs font-semibold uppercase tracking-wider text-stone-700"
-        >
-          Deskripsi Ringkas Yayasan <span className="text-red-500">*</span>
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={3}
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Input
+          id="name"
+          name="name"
+          label="Nama Resmi Yayasan"
           required
-          value={formData.description}
-          onChange={(e) => onChange("description", e.target.value)}
+          value={formData.name}
+          onChange={(e) => onChange("name", e.target.value)}
           disabled={disabled}
-          className="shadow-xs focus:outline-hidden mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
+        />
+        <Input
+          id="shortName"
+          name="shortName"
+          label="Nama Singkat / Panggilan"
+          value={formData.shortName ?? ""}
+          onChange={(e) => onChange("shortName", e.target.value || null)}
+          disabled={disabled}
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="vision"
-            className="block text-xs font-semibold uppercase tracking-wider text-stone-700"
-          >
-            Pernyataan Visi Lembaga
-          </label>
-          <textarea
-            id="vision"
-            name="vision"
-            rows={4}
-            value={formData.vision ?? ""}
-            onChange={(e) => onChange("vision", e.target.value || null)}
-            disabled={disabled}
-            placeholder="Rumusan visi jangka panjang yayasan..."
-            className="shadow-xs focus:outline-hidden mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
-          />
-        </div>
+      <Input
+        id="tagline"
+        name="tagline"
+        label="Semboyan / Tagline Lembaga"
+        value={formData.tagline ?? ""}
+        onChange={(e) => onChange("tagline", e.target.value || null)}
+        disabled={disabled}
+        placeholder="Contoh: Mengabdi untuk Umat dan Kemaslahatan Bersama"
+      />
 
-        <div>
-          <label
-            htmlFor="history"
-            className="block text-xs font-semibold uppercase tracking-wider text-stone-700"
-          >
-            Sejarah Pendirian & Latar Belakang
-          </label>
-          <textarea
-            id="history"
-            name="history"
-            rows={4}
-            value={formData.history ?? ""}
-            onChange={(e) => onChange("history", e.target.value || null)}
-            disabled={disabled}
-            placeholder="Ringkasan sejarah dan tonggak pendirian yayasan..."
-            className="shadow-xs focus:outline-hidden mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
-          />
-        </div>
+      <Textarea
+        id="description"
+        name="description"
+        label="Deskripsi Ringkas Yayasan"
+        rows={3}
+        required
+        value={formData.description}
+        onChange={(e) => onChange("description", e.target.value)}
+        disabled={disabled}
+      />
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Textarea
+          id="vision"
+          name="vision"
+          label="Pernyataan Visi Lembaga"
+          rows={4}
+          value={formData.vision ?? ""}
+          onChange={(e) => onChange("vision", e.target.value || null)}
+          disabled={disabled}
+          placeholder="Rumusan visi jangka panjang yayasan..."
+        />
+        <Textarea
+          id="history"
+          name="history"
+          label="Sejarah Pendirian & Latar Belakang"
+          rows={4}
+          value={formData.history ?? ""}
+          onChange={(e) => onChange("history", e.target.value || null)}
+          disabled={disabled}
+          placeholder="Ringkasan sejarah dan tonggak pendirian yayasan..."
+        />
       </div>
     </div>
   );

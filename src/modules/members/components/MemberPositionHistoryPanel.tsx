@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { Briefcase, Plus } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
+import { DatePicker } from "@/components/shared/DatePicker";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Alert } from "@/components/shared/Alert";
 import {
   addPositionHistoryAction,
@@ -18,6 +22,44 @@ interface MemberPositionHistoryPanelProps {
   canUpdate: boolean;
   onUpdated: () => void;
 }
+
+const HISTORY_COLUMNS: ColumnDef<MemberPositionHistoryItem>[] = [
+  {
+    key: "positionName",
+    header: "Jabatan",
+    render: (h) => <span className="font-medium text-foreground">{h.positionName}</span>,
+  },
+  {
+    key: "startDate",
+    header: "Mulai",
+    render: (h) => (
+      <span className="font-mono text-xs tabular-nums text-foreground">
+        {new Date(h.startDate).toLocaleDateString("id-ID")}
+      </span>
+    ),
+  },
+  {
+    key: "endDate",
+    header: "Berakhir",
+    render: (h) =>
+      h.endDate ? (
+        <span className="font-mono text-xs tabular-nums text-foreground">
+          {new Date(h.endDate).toLocaleDateString("id-ID")}
+        </span>
+      ) : (
+        <StatusBadge variant="success">Aktif Menjabat</StatusBadge>
+      ),
+  },
+  {
+    key: "decreeRef",
+    header: "Nomor SK",
+    render: (h) => (
+      <span className="font-mono text-xs text-muted-foreground">
+        {h.decreeRef ?? "-"}
+      </span>
+    ),
+  },
+];
 
 export function MemberPositionHistoryPanel({
   memberId,
@@ -83,105 +125,66 @@ export function MemberPositionHistoryPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
-      <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
-        <Briefcase className="h-4 w-4 text-emerald-800" />
-        <h2 className="text-base font-semibold text-stone-900">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-6">
+      <div className="flex items-center gap-2 border-b border-border pb-3">
+        <Briefcase className="h-4 w-4 text-primary-800" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-foreground">
           Riwayat Jabatan Pengurus
         </h2>
       </div>
 
       {feedback && <Alert variant={feedback.variant}>{feedback.text}</Alert>}
 
-      <div className="overflow-x-auto rounded-lg border border-stone-200">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
-            <tr>
-              <th className="px-4 py-2.5">Jabatan</th>
-              <th className="px-4 py-2.5">Mulai</th>
-              <th className="px-4 py-2.5">Berakhir</th>
-              <th className="px-4 py-2.5">Nomor SK</th>
-              <th className="px-4 py-2.5 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {history.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-4 text-center text-stone-500">
-                  Belum ada riwayat jabatan.
-                </td>
-              </tr>
-            ) : (
-              history.map((h) => (
-                <tr key={h.id}>
-                  <td className="px-4 py-2.5 font-medium text-stone-900">
-                    {h.positionName}
-                  </td>
-                  <td className="px-4 py-2.5 text-stone-700">
-                    {new Date(h.startDate).toLocaleDateString("id-ID")}
-                  </td>
-                  <td className="px-4 py-2.5 text-stone-700">
-                    {h.endDate ? (
-                      new Date(h.endDate).toLocaleDateString("id-ID")
-                    ) : (
-                      <span className="font-semibold text-emerald-800">
-                        Aktif Menjabat
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-stone-600">
-                    {h.decreeRef ?? "-"}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    {canUpdate && !h.endDate && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleEnd(h.id)}
-                        className="font-semibold text-amber-800 hover:underline"
-                      >
-                        Akhiri ({endDateTarget})
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={HISTORY_COLUMNS}
+        data={history}
+        keyExtractor={(h) => h.id}
+        density="dense"
+        emptyMessage="Belum ada riwayat jabatan."
+        rowActions={
+          canUpdate
+            ? (h) =>
+                !h.endDate ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void handleEnd(h.id)}
+                  >
+                    Akhiri ({endDateTarget})
+                  </Button>
+                ) : null
+            : undefined
+        }
+      />
 
       {canUpdate && (
         <form
           onSubmit={handleAdd}
-          className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-4"
+          className="bg-neutral-50/70 space-y-3 rounded-lg border border-border p-4"
         >
-          <p className="text-xs font-semibold text-stone-700">Tambah Periode Jabatan</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Tambah Periode Jabatan
+          </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <select
-              aria-label="Pilih jabatan"
+            <Select
+              label="Pilih Jabatan"
+              ariaLabel="Pilih jabatan"
               value={positionId}
-              onChange={(e) => setPositionId(e.target.value)}
-              className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
-            >
-              {activePositions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <Input
+              onValueChange={setPositionId}
+              options={activePositions.map((p) => ({ value: p.id, label: p.name }))}
+            />
+            <DatePicker
               label="Tanggal Mulai"
-              type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={setStartDate}
               required
             />
-            <Input
+            <DatePicker
               label="Tanggal Selesai (Opsional)"
-              type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={setEndDate}
             />
             <Input
               label="Nomor SK"
@@ -190,18 +193,17 @@ export function MemberPositionHistoryPanel({
               onChange={(e) => setDecreeRef(e.target.value)}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-xs text-stone-600">
-              Tanggal akhiri jabatan aktif:
-              <input
-                type="date"
+          <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+            <div className="w-56">
+              <DatePicker
+                label="Tanggal akhiri jabatan aktif"
                 value={endDateTarget}
-                onChange={(e) => setEndDateTarget(e.target.value)}
-                className="rounded border border-stone-300 bg-white px-2 py-1 text-xs"
+                onChange={setEndDateTarget}
               />
-            </label>
+            </div>
             <Button type="submit" size="sm" isLoading={busy} disabled={!positionId}>
-              <Plus className="h-4 w-4" /> Tambah Jabatan
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Tambah Jabatan
             </Button>
           </div>
         </form>

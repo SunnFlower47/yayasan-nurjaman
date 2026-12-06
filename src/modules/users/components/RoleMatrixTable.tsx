@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Lock } from "lucide-react";
-import { Button } from "@/components/shared/Button";
+import { Button, Checkbox, StatusBadge } from "@/components/shared";
 import type { PermissionCatalogItem, RoleMatrixItem } from "../types";
 
 interface RoleMatrixTableProps {
@@ -27,24 +27,31 @@ export function RoleMatrixTable({
   onSaveRole,
 }: RoleMatrixTableProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm">
+    <div className="w-full overflow-x-auto rounded-lg border border-border bg-card">
       <table className="w-full border-collapse text-left text-xs">
-        <thead className="border-b border-stone-200 bg-stone-50">
+        <thead className="border-b border-border bg-neutral-50">
           <tr>
-            <th className="min-w-[240px] px-4 py-3 font-semibold text-stone-700">
+            <th
+              scope="col"
+              className="sticky left-0 z-10 min-w-[230px] border-r border-border bg-neutral-50 px-4 py-3 font-semibold text-foreground"
+            >
               Izin Sistem per Modul
             </th>
             {roles.map((r) => {
               const isLocked = r.code === "SUPER_ADMIN";
               const isDirty = dirtyRoles.has(r.code);
               return (
-                <th key={r.code} className="min-w-[130px] px-3 py-3 text-center">
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="font-semibold text-stone-900">{r.name}</span>
+                <th
+                  key={r.code}
+                  scope="col"
+                  className="min-w-[132px] px-3 py-3 text-center"
+                >
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="font-semibold text-foreground">{r.name}</span>
                     {isLocked ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
-                        <Lock className="h-3 w-3" /> Terkunci Penuh
-                      </span>
+                      <StatusBadge variant="primary">
+                        <Lock className="h-3 w-3" aria-hidden="true" /> Terkunci Penuh
+                      </StatusBadge>
                     ) : canUpdate && isDirty ? (
                       <Button
                         size="sm"
@@ -54,7 +61,7 @@ export function RoleMatrixTable({
                         Simpan
                       </Button>
                     ) : (
-                      <span className="text-[10px] text-stone-400">
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
                         {r.userCount} akun
                       </span>
                     )}
@@ -64,24 +71,26 @@ export function RoleMatrixTable({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-100">
+        <tbody className="divide-y divide-border">
           {groupedModules.map(([moduleName, perms]) => (
             <React.Fragment key={moduleName}>
-              <tr className="bg-stone-50/70">
+              <tr className="bg-neutral-50/80">
                 <td
                   colSpan={roles.length + 1}
-                  className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-stone-500"
+                  className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
                 >
                   Modul: {moduleName}
                 </td>
               </tr>
               {perms.map((perm) => (
-                <tr key={perm.code} className="hover:bg-stone-50/50">
-                  <td className="px-4 py-2.5">
-                    <p className="font-mono text-xs font-semibold text-stone-800">
+                <tr key={perm.code} className="hover:bg-neutral-50/70">
+                  <td className="sticky left-0 z-10 border-r border-border bg-card px-4 py-2">
+                    <p className="font-mono text-xs font-semibold text-foreground">
                       {perm.code}
                     </p>
-                    <p className="text-[11px] text-stone-500">{perm.description}</p>
+                    <p className="text-[11px] leading-snug text-muted-foreground">
+                      {perm.description}
+                    </p>
                   </td>
                   {roles.map((role) => {
                     const checked = (drafts[role.code] ?? role.permissionCodes).includes(
@@ -89,15 +98,17 @@ export function RoleMatrixTable({
                     );
                     const disabled = !canUpdate || role.code === "SUPER_ADMIN";
                     return (
-                      <td key={role.code} className="px-3 py-2.5 text-center">
-                        <input
-                          type="checkbox"
-                          aria-label={`${perm.code} untuk ${role.code}`}
-                          checked={checked}
-                          disabled={disabled}
-                          onChange={() => onTogglePermission(role.code, perm.code)}
-                          className="h-4 w-4 rounded border-stone-300 text-emerald-700 disabled:opacity-60"
-                        />
+                      <td key={role.code} className="px-3 py-2 text-center">
+                        <div className="inline-flex justify-center">
+                          <Checkbox
+                            ariaLabel={`${perm.code} untuk ${role.code}`}
+                            checked={checked}
+                            disabled={disabled}
+                            onCheckedChange={() =>
+                              onTogglePermission(role.code, perm.code)
+                            }
+                          />
+                        </div>
                       </td>
                     );
                   })}

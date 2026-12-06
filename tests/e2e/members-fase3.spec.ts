@@ -156,14 +156,17 @@ test.describe("E2E Fase 3: Manajemen Anggota, Enkripsi NIK, Foto Privat, KTA & C
     await page.goto("/admin/anggota");
     await expect(page.getByText(/Data Anggota Yayasan/i)).toBeVisible();
 
-    await page.getByRole("button", { name: /Tambah Anggota/i }).click();
+    await page.getByRole("link", { name: /Tambah Anggota/i }).click();
+    await expect(page).toHaveURL(/\/admin\/anggota\/tambah/);
     const memberName = `Anggota Uji E2E_${suffix}`;
     await page.getByLabel(/Nama Lengkap/i).fill(memberName);
     await page.getByLabel(/NIK \(16 Digit, Opsional\)/i).fill(sampleNik);
     await page.getByLabel(/Tanggal Bergabung/i).fill("2026-01-15");
     await page.getByRole("button", { name: /Simpan Anggota/i }).click();
 
-    await expect(page.getByText(memberName)).toBeVisible({ timeout: 10000 });
+    await expect(page.locator("table").getByText(memberName)).toBeVisible({
+      timeout: 10000,
+    });
     const expectedMask = `************${sampleNik.slice(-4)}`;
     await expect(page.getByText(expectedMask)).toBeVisible();
     expect(await page.content()).not.toContain(sampleNik);
@@ -315,7 +318,8 @@ test.describe("E2E Fase 3: Manajemen Anggota, Enkripsi NIK, Foto Privat, KTA & C
 
     // Tautkan User <-> Member di detail pengguna
     await page.goto(`/admin/pengguna/${targetUserId}`);
-    await page.getByLabel(/Pilih anggota untuk ditautkan/i).selectOption(createdMemberId);
+    await page.getByRole("combobox", { name: /Pilih anggota untuk ditautkan/i }).click();
+    await page.getByRole("option", { name: new RegExp(createdMemberNo) }).click();
     await page.getByRole("button", { name: /Tautkan Anggota/i }).click();
     await expect(page.getByText(/Akun pengguna berhasil ditautkan/i)).toBeVisible({
       timeout: 10000,

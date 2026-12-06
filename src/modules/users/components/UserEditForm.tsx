@@ -5,6 +5,8 @@ import { Save } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
 import { Alert } from "@/components/shared/Alert";
+import { Checkbox } from "@/components/shared/Checkbox";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { updateUserAction } from "../actions/user-mutations.action";
 import type { RoleMatrixItem, UserDetailRecord } from "../types";
 
@@ -75,13 +77,15 @@ export function UserEditForm({
         e.preventDefault();
         void submitSave();
       }}
-      className="space-y-4 rounded-xl border border-stone-200 bg-white p-6"
+      className="space-y-4 rounded-lg border border-border bg-card p-6"
     >
-      <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-        <h2 className="text-base font-semibold text-stone-900">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="text-base font-semibold text-foreground">
           Identitas &amp; Penugasan Peran
         </h2>
-        <span className="font-mono text-xs text-stone-500">Versi #{user.version}</span>
+        <StatusBadge variant="neutral" className="font-mono">
+          Versi #{user.version}
+        </StatusBadge>
       </div>
 
       {error && <Alert variant="danger">{error}</Alert>}
@@ -106,10 +110,10 @@ export function UserEditForm({
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm font-medium text-stone-700">
+        <p className="text-sm font-medium text-neutral-800">
           Peran Pengguna{" "}
           {isSelf && (
-            <span className="text-xs font-normal text-amber-700">
+            <span className="text-xs font-normal text-amber-800">
               (Peran akun sendiri terkunci)
             </span>
           )}
@@ -121,23 +125,21 @@ export function UserEditForm({
               isSelf ||
               (role.code === "SUPER_ADMIN" && !canManageSuperAdmin);
             return (
-              <label
+              <div
                 key={role.code}
-                className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${
+                className={`rounded-md border px-3 py-2 ${
                   blocked
-                    ? "cursor-not-allowed border-stone-200 bg-stone-50 text-stone-400"
-                    : "cursor-pointer border-stone-200 hover:bg-stone-50"
+                    ? "border-border bg-neutral-50 text-muted-foreground"
+                    : "border-border bg-background hover:bg-neutral-50"
                 }`}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
+                  label={role.name}
                   disabled={blocked}
                   checked={selectedRoles.includes(role.code)}
-                  onChange={() => toggleRole(role.code)}
-                  className="rounded border-stone-300 text-emerald-700"
+                  onCheckedChange={() => toggleRole(role.code)}
                 />
-                <span className="font-medium text-stone-800">{role.name}</span>
-              </label>
+              </div>
             );
           })}
         </div>

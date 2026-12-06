@@ -1,145 +1,218 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  History,
-  KeyRound,
-  Shield,
-  ShieldCheck,
-  Building2,
-  Users,
-  UsersRound,
-  Briefcase,
-} from "lucide-react";
-import clsx from "clsx";
-import type { SystemPermissionCode } from "@/modules/auth";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Tooltip } from "@/components/shared";
+import { cn } from "@/lib/class-names";
+import { ADMIN_NAV_GROUPS, type NavItemDef } from "./nav-groups";
 
-interface NavItem {
-  name: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-  permission?: SystemPermissionCode | undefined;
+interface AdminSidebarProps {
+  permissions: string[];
+  foundationName: string;
+  logoUrl?: string | null | undefined;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onToggleCollapse: () => void;
+  onCloseMobile: () => void;
 }
 
-const navItems: NavItem[] = [
-  { name: "Ringkasan", href: "/admin", icon: LayoutDashboard },
-  {
-    name: "Profil Yayasan",
-    href: "/admin/profil-yayasan",
-    icon: Building2,
-    permission: "profile.view",
-  },
-  {
-    name: "Anggota",
-    href: "/admin/anggota",
-    icon: UsersRound,
-    permission: "members.view",
-  },
-  {
-    name: "Master Jabatan",
-    href: "/admin/jabatan",
-    icon: Briefcase,
-    permission: "positions.manage",
-  },
-  {
-    name: "Pengguna",
-    href: "/admin/pengguna",
-    icon: Users,
-    permission: "users.view",
-  },
-  {
-    name: "Peran & Izin",
-    href: "/admin/peran",
-    icon: ShieldCheck,
-    permission: "roles.view",
-  },
-  { name: "Jejak Audit", href: "/admin/audit", icon: History, permission: "audit.view" },
-  { name: "Keamanan 2FA", href: "/admin/keamanan", icon: Shield },
-  { name: "Ganti Sandi", href: "/ganti-password", icon: KeyRound },
-];
+function isRouteActive(pathname: string, href: string): boolean {
+  if (href === "/admin") return pathname === "/admin";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
-export function AdminSidebar({
-  permissions = [],
-  foundationName = "Yayasan Nurjaman",
-  logoUrl,
+function SidebarNavItem({
+  item,
+  active,
+  collapsed,
+  onNavigate,
 }: {
-  permissions?: string[] | undefined;
-  foundationName?: string | undefined;
-  logoUrl?: string | null | undefined;
+  item: NavItemDef;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate: () => void;
 }) {
-  const pathname = usePathname();
+  const Icon = item.icon;
+  const linkEl = (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? item.name : undefined}
+      className={cn(
+        "flex items-center rounded-md border-l-2 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        collapsed ? "justify-center px-2" : "gap-3 px-3",
+        active
+          ? "border-primary bg-primary-50 font-semibold text-primary-900"
+          : "border-transparent font-medium text-neutral-700 hover:bg-neutral-100 hover:text-foreground"
+      )}
+    >
+      <Icon
+        className={cn(
+          "h-4 w-4 shrink-0",
+          active ? "text-primary" : "text-muted-foreground"
+        )}
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+      {!collapsed && <span className="truncate">{item.name}</span>}
+    </Link>
+  );
 
-  const visibleNavItems = navItems.filter((item) => {
-    if (!item.permission) return true;
-    return permissions.includes(item.permission);
-  });
-
+  if (!collapsed) return linkEl;
   return (
-    <aside className="flex min-h-screen w-64 shrink-0 flex-col justify-between border-r border-stone-200 bg-white">
-      <div>
-        <div className="flex items-center gap-3 border-b border-stone-100 px-6 py-5">
-          <div className="shadow-xs relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-800 text-white">
-            {logoUrl ? (
-              <Image
-                src={logoUrl}
-                alt="Logo"
-                fill
-                unoptimized={logoUrl.startsWith("/uploads/")}
-                className="object-contain p-1"
-                sizes="40px"
-              />
-            ) : (
-              <Shield className="h-5 w-5" />
-            )}
-          </div>
+    <Tooltip content={item.name} side="right">
+      {linkEl}
+    </Tooltip>
+  );
+}
+
+function SidebarBrandBar({
+  effectiveLogo,
+  foundationName,
+  collapsed,
+  onToggleCollapse,
+  onCloseMobile,
+}: {
+  effectiveLogo: string;
+  foundationName: string;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  onCloseMobile: () => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex h-16 shrink-0 items-center border-b border-border bg-card",
+        collapsed ? "justify-center px-2" : "justify-between gap-2 px-4"
+      )}
+    >
+      <Link
+        href="/admin"
+        onClick={onCloseMobile}
+        className={cn(
+          "flex min-w-0 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          collapsed && "justify-center"
+        )}
+      >
+        <div className="relative h-9 w-9 shrink-0">
+          <Image
+            src={effectiveLogo}
+            alt={`Logo ${foundationName}`}
+            fill
+            sizes="36px"
+            unoptimized={effectiveLogo.startsWith("/uploads/")}
+            className="object-contain"
+          />
+        </div>
+        {!collapsed && (
           <div className="min-w-0">
-            <span className="block truncate text-sm font-bold leading-tight text-stone-900">
+            <span className="block truncate text-sm font-bold leading-tight text-foreground">
               {foundationName}
             </span>
-            <span className="block text-xs font-medium text-stone-500">
+            <span className="block text-[11px] font-medium text-muted-foreground">
               Panel Pengurus
             </span>
           </div>
-        </div>
+        )}
+      </Link>
 
-        <nav aria-label="Navigasi Utama Panel" className="space-y-1 p-4">
-          <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-stone-400">
-            Menu Utama
-          </p>
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={clsx(
-                  "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-emerald-50 font-semibold text-emerald-900"
-                    : "text-stone-600 hover:bg-stone-50 hover:text-stone-900"
-                )}
-              >
-                <Icon
-                  className={clsx(
-                    "h-4 w-4",
-                    isActive ? "text-emerald-700" : "text-stone-400"
-                  )}
+      {!collapsed && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label="Ciutkan sidebar ke ikon"
+          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-neutral-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
+        >
+          <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onCloseMobile}
+        aria-label="Tutup menu navigasi"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-neutral-100 hover:text-foreground lg:hidden"
+      >
+        <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export function AdminSidebar({
+  permissions,
+  foundationName,
+  logoUrl,
+  collapsed,
+  mobileOpen,
+  onToggleCollapse,
+  onCloseMobile,
+}: AdminSidebarProps) {
+  const pathname = usePathname();
+  const effectiveLogo = logoUrl || "/brand/logo-yayasan-nurjaman.png";
+
+  return (
+    <aside
+      aria-label="Navigasi panel pengurus"
+      className={cn(
+        "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-card transition-all duration-150 lg:static lg:z-auto",
+        mobileOpen ? "translate-x-0 shadow-lg" : "-translate-x-full lg:translate-x-0",
+        collapsed ? "lg:w-16" : "w-64"
+      )}
+    >
+      <SidebarBrandBar
+        effectiveLogo={effectiveLogo}
+        foundationName={foundationName}
+        collapsed={collapsed}
+        onToggleCollapse={onToggleCollapse}
+        onCloseMobile={onCloseMobile}
+      />
+
+      <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
+        {ADMIN_NAV_GROUPS.map((group) => {
+          const items = group.items.filter(
+            (item) => !item.permission || permissions.includes(item.permission)
+          );
+          if (items.length === 0) return null;
+          return (
+            <div key={group.id} className="space-y-1">
+              {!collapsed && (
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {group.label}
+                </p>
+              )}
+              {items.map((item) => (
+                <SidebarNavItem
+                  key={item.href}
+                  item={item}
+                  active={isRouteActive(pathname, item.href)}
+                  collapsed={collapsed}
+                  onNavigate={onCloseMobile}
                 />
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+              ))}
+            </div>
+          );
+        })}
+      </nav>
 
-      <div className="border-t border-stone-100 p-4 text-center text-xs text-stone-400">
-        Panel Tata Kelola Kelembagaan
+      <div className="border-t border-border p-2.5">
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label="Perluas sidebar"
+            className="hidden h-9 w-full items-center justify-center rounded-md text-muted-foreground hover:bg-neutral-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
+          >
+            <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        ) : (
+          <p className="px-2 py-1 text-[11px] text-muted-foreground">
+            Tata Kelola Yayasan
+          </p>
+        )}
       </div>
     </aside>
   );

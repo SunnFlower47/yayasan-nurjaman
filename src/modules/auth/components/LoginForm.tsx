@@ -1,16 +1,16 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { loginAction, type LoginActionResult } from "../actions/login.action";
-import { Input } from "@/components/shared/Input";
-import { Button } from "@/components/shared/Button";
-import { Alert } from "@/components/shared/Alert";
+import { Alert, Button, Input } from "@/components/shared";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next") || "/admin";
+  const [showPassword, setShowPassword] = useState(false);
 
   const [state, formAction, isPending] = useActionState<
     LoginActionResult | null,
@@ -37,7 +37,7 @@ export function LoginForm() {
         <Input
           id="username"
           name="username"
-          label="Username"
+          label="Nama Pengguna"
           type="text"
           autoComplete="username"
           autoCapitalize="none"
@@ -48,16 +48,31 @@ export function LoginForm() {
           disabled={isPending}
         />
 
-        <Input
-          id="password"
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          required
-          placeholder="••••••••••••"
-          disabled={isPending}
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            name="password"
+            label="Kata Sandi"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            placeholder="Masukkan kata sandi"
+            disabled={isPending}
+            className="pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+            className="absolute right-2.5 top-[34px] inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       <Button

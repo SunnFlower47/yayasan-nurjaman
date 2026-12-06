@@ -1,16 +1,50 @@
 import React from "react";
+import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/class-names";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "danger";
+  variant?: "primary" | "secondary" | "outline" | "danger" | "ghost";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
+}
+
+const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
+  primary:
+    "bg-primary text-primary-foreground hover:bg-primary-800 active:bg-primary-900 border border-transparent",
+  secondary:
+    "bg-secondary text-secondary-foreground hover:bg-neutral-200 active:bg-neutral-300 border border-border",
+  outline:
+    "bg-background text-foreground hover:bg-neutral-50 active:bg-neutral-100 border border-input",
+  danger:
+    "bg-danger text-danger-foreground hover:bg-red-700 active:bg-red-800 border border-transparent",
+  ghost:
+    "bg-transparent text-foreground hover:bg-neutral-100 active:bg-neutral-200 border border-transparent",
+};
+
+const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {
+  sm: "h-8 px-3 text-xs gap-1.5",
+  md: "h-10 px-4 text-sm gap-2",
+  lg: "h-11 px-5 text-base gap-2",
+};
+
+const BASE_CLASSES =
+  "inline-flex select-none items-center justify-center rounded-md font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+
+export function getButtonClasses(opts?: {
+  variant?: ButtonProps["variant"] | undefined;
+  size?: ButtonProps["size"] | undefined;
+  className?: string | undefined;
+}): string {
+  const variant = opts?.variant ?? "primary";
+  const size = opts?.size ?? "md";
+  return cn(BASE_CLASSES, VARIANT_CLASSES[variant], SIZE_CLASSES[size], opts?.className);
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
       children,
-      className = "",
+      className,
       variant = "primary",
       size = "md",
       isLoading = false,
@@ -19,62 +53,24 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ...props
     },
     ref
-  ) => {
-    const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-colors duration-150 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed select-none";
-
-    const variantStyles = {
-      primary:
-        "bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:ring-emerald-600 shadow-sm",
-      secondary:
-        "bg-stone-100 text-stone-900 hover:bg-stone-200 active:bg-stone-300 focus-visible:ring-stone-400 border border-stone-200",
-      outline:
-        "bg-transparent text-stone-700 hover:bg-stone-50 active:bg-stone-100 border border-stone-300 focus-visible:ring-emerald-600",
-      danger:
-        "bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus-visible:ring-red-500 shadow-sm",
-    }[variant];
-
-    const sizeStyles = {
-      sm: "h-9 px-3 text-xs gap-1.5",
-      md: "h-10 px-4 text-sm gap-2",
-      lg: "h-11 px-5 text-base gap-2.5",
-    }[size];
-
-    return (
-      <button
-        ref={ref}
-        type={type}
-        disabled={disabled || isLoading}
-        className={`${baseStyles} ${variantStyles} ${sizeStyles} ${className}`}
-        {...props}
-      >
-        {isLoading && (
-          <svg
-            className="-ml-0.5 h-4 w-4 animate-spin text-current"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            />
-          </svg>
-        )}
-        {children}
-      </button>
-    );
-  }
+  ) => (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
+      className={getButtonClasses({ variant, size, className })}
+      {...props}
+    >
+      {isLoading && (
+        <Loader2
+          className="h-4 w-4 animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+      )}
+      {children}
+    </button>
+  )
 );
 
 Button.displayName = "Button";

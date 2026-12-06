@@ -6,6 +6,7 @@ import { UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable } from "@/components/shared/DataTable";
 import { Button } from "@/components/shared/Button";
+import { Input } from "@/components/shared/Input";
 import { Alert } from "@/components/shared/Alert";
 import {
   ReauthDialog,
@@ -21,7 +22,6 @@ import type {
 import { MEMBER_TABLE_COLUMNS } from "./member-table-columns";
 import { MemberFilterBar } from "./MemberFilterBar";
 import { MemberToolbarActions } from "./MemberToolbarActions";
-import { CreateMemberDialog } from "./CreateMemberDialog";
 
 interface MemberTableViewProps {
   result: PaginatedMembersResult;
@@ -75,7 +75,6 @@ export function MemberTableView({
   const [nikInput, setNikInput] = useState("");
   const [nikMatches, setNikMatches] = useState<MemberSummaryItem[] | null>(null);
   const [nikFeedback, setNikFeedback] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
   const [reauthOpen, setReauthOpen] = useState(false);
 
   function pushQuery(
@@ -106,8 +105,9 @@ export function MemberTableView({
       return;
     }
     setNikMatches(res.data ? [res.data] : []);
-    if (!res.data)
+    if (!res.data) {
       setNikFeedback("Tidak ada anggota aktif yang cocok dengan NIK tersebut.");
+    }
   }
 
   function triggerFullNikCsvDownload() {
@@ -138,9 +138,10 @@ export function MemberTableView({
   return (
     <div className="space-y-5">
       <PageHeader
+        breadcrumb={[{ label: "Ringkasan", href: "/admin" }, { label: "Data Anggota" }]}
         title="Data Anggota Yayasan"
         description="Direktori anggota & pengurus internal terenkripsi (privasi non-publik secara bawaan)."
-        icon={<UsersRound className="h-5 w-5" />}
+        icon={<UsersRound className="h-5 w-5" aria-hidden="true" />}
         actions={
           <MemberToolbarActions
             filters={filters}
@@ -155,13 +156,12 @@ export function MemberTableView({
                 page: 1,
               })
             }
-            onCreate={() => setCreateOpen(true)}
             onExportWithNik={() => void handleExportWithNik()}
           />
         }
       />
 
-      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
         <MemberFilterBar
           search={search}
           onSearchChange={setSearch}
@@ -172,26 +172,27 @@ export function MemberTableView({
 
         <form
           onSubmit={(e) => void handleNikSearch(e)}
-          className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3"
+          className="flex flex-wrap items-center gap-2 border-t border-border pt-3"
         >
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={16}
-            aria-label="Cari NIK persis 16 digit"
-            placeholder="Cari NIK persis (16 digit, dikirim aman tanpa URL)..."
-            value={nikInput}
-            onChange={(e) => setNikInput(e.target.value)}
-            className="min-w-[260px] flex-1 rounded-md border border-stone-300 px-3 py-1.5 text-sm"
-          />
-          <Button type="submit" variant="outline" size="sm">
+          <div className="min-w-[240px] flex-1">
+            <Input
+              type="password"
+              inputMode="numeric"
+              maxLength={16}
+              aria-label="Cari NIK persis 16 digit"
+              placeholder="Cari NIK persis (16 digit, dikirim aman tanpa URL)..."
+              value={nikInput}
+              onChange={(e) => setNikInput(e.target.value)}
+            />
+          </div>
+          <Button type="submit" variant="outline" size="md">
             Cari NIK Persis
           </Button>
           {nikMatches !== null && (
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="md"
               onClick={() => {
                 setNikInput("");
                 setNikMatches(null);
@@ -210,6 +211,8 @@ export function MemberTableView({
         columns={MEMBER_TABLE_COLUMNS}
         data={shownItems}
         keyExtractor={(m) => m.id}
+        densityToggleable
+        emptyTitle="Belum Ada Data Anggota"
         emptyMessage="Belum ada data anggota sesuai filter."
         pagination={
           nikMatches === null
@@ -222,12 +225,6 @@ export function MemberTableView({
               }
             : undefined
         }
-      />
-
-      <CreateMemberDialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreated={() => router.refresh()}
       />
 
       <ReauthDialog

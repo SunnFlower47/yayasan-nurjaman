@@ -2,11 +2,16 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Briefcase, Plus } from "lucide-react";
+import { Briefcase, Pencil, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
+import { Checkbox } from "@/components/shared/Checkbox";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Alert } from "@/components/shared/Alert";
+import { useToast } from "@/components/shared/Toast";
 import { upsertPositionAction } from "../actions/member-positions.action";
 import type { MemberPositionItem, PositionCategoryType } from "../types";
 
@@ -14,8 +19,17 @@ interface PositionsManagerViewProps {
   positions: MemberPositionItem[];
 }
 
+const CATEGORY_OPTIONS = [
+  { value: "PEMBINA", label: "Pembina" },
+  { value: "PENGURUS", label: "Pengurus" },
+  { value: "PENGAWAS", label: "Pengawas" },
+  { value: "ANGGOTA", label: "Anggota" },
+  { value: "LAINNYA", label: "Lainnya" },
+];
+
 export function PositionsManagerView({ positions }: PositionsManagerViewProps) {
   const router = useRouter();
+  const { notify } = useToast();
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -67,32 +81,68 @@ export function PositionsManagerView({ positions }: PositionsManagerViewProps) {
       setFeedback({ variant: "danger", text: res.error ?? "Gagal menyimpan jabatan." });
       return;
     }
-    setFeedback({
-      variant: "success",
-      text: `Jabatan "${res.data?.name}" berhasil disimpan.`,
-    });
+    const okMsg = `Jabatan "${res.data?.name}" berhasil disimpan.`;
+    setFeedback({ variant: "success", text: okMsg });
+    notify({ title: "Jabatan Disimpan", description: okMsg, variant: "success" });
     resetForm();
     router.refresh();
   }
 
+  const columns: ColumnDef<MemberPositionItem>[] = [
+    {
+      key: "sortOrder",
+      header: "Urut",
+      render: (p) => (
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          {p.sortOrder}
+        </span>
+      ),
+    },
+    {
+      key: "code",
+      header: "Kode",
+      render: (p) => <span className="font-mono text-xs text-foreground">{p.code}</span>,
+    },
+    {
+      key: "name",
+      header: "Nama Jabatan",
+      render: (p) => <span className="font-semibold text-foreground">{p.name}</span>,
+    },
+    {
+      key: "category",
+      header: "Kategori",
+      render: (p) => <StatusBadge variant="primary">{p.category}</StatusBadge>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (p) => (
+        <StatusBadge variant={p.isActive ? "success" : "neutral"}>
+          {p.isActive ? "Aktif" : "Nonaktif"}
+        </StatusBadge>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
+        breadcrumb={[{ label: "Ringkasan", href: "/admin" }, { label: "Master Jabatan" }]}
         title="Master Jabatan Yayasan"
         description="Kelola daftar jabatan kepengurusan dan keanggotaan internal."
-        icon={<Briefcase className="h-5 w-5" />}
+        icon={<Briefcase className="h-5 w-5" aria-hidden="true" />}
       />
 
       {feedback && <Alert variant={feedback.variant}>{feedback.text}</Alert>}
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-4 rounded-xl border border-stone-200 bg-white p-6"
+        className="space-y-4 rounded-lg border border-border bg-card p-6"
       >
-        <h2 className="text-sm font-semibold text-stone-900">
+        <h2 className="text-sm font-semibold text-foreground">
           {editingId ? "Ubah Jabatan" : "Tambah Jabatan Baru"}
         </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <Input
             label="Kode Unik"
             placeholder="KOORDINATOR_PROGRAM"
@@ -107,22 +157,12 @@ export function PositionsManagerView({ positions }: PositionsManagerViewProps) {
             onChange={(e) => setName(e.target.value)}
             required
           />
-          <div>
-            <label className="mb-1 block text-sm font-medium text-stone-700">
-              Kategori
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as PositionCategoryType)}
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="PEMBINA">Pembina</option>
-              <option value="PENGURUS">Pengurus</option>
-              <option value="PENGAWAS">Pengawas</option>
-              <option value="ANGGOTA">Anggota</option>
-              <option value="LAINNYA">Lainnya</option>
-            </select>
-          </div>
+          <Select
+            label="Kategori"
+            value={category}
+            onValueChange={(val) => setCategory(val as PositionCategoryType)}
+            options={CATEGORY_OPTIONS}
+          />
           <Input
             label="Urutan Tampilan"
             type="number"
@@ -131,24 +171,18 @@ export function PositionsManagerView({ positions }: PositionsManagerViewProps) {
             required
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-4 text-xs text-stone-700">
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={showInStructure}
-                onChange={(e) => setShowInStructure(e.target.checked)}
-              />
-              Tampil di struktur pengurus
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-              />
-              Status Aktif
-            </label>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+          <div className="flex flex-wrap gap-6">
+            <Checkbox
+              label="Tampil di struktur pengurus"
+              checked={showInStructure}
+              onCheckedChange={setShowInStructure}
+            />
+            <Checkbox
+              label="Status Aktif"
+              checked={isActive}
+              onCheckedChange={setIsActive}
+            />
           </div>
           <div className="flex gap-2">
             {editingId && (
@@ -157,46 +191,26 @@ export function PositionsManagerView({ positions }: PositionsManagerViewProps) {
               </Button>
             )}
             <Button type="submit" size="sm" isLoading={saving}>
-              <Plus className="h-4 w-4" /> Simpan Jabatan
+              <Plus className="h-4 w-4" aria-hidden="true" /> Simpan Jabatan
             </Button>
           </div>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
-            <tr>
-              <th className="px-4 py-3">Urut</th>
-              <th className="px-4 py-3">Kode</th>
-              <th className="px-4 py-3">Nama Jabatan</th>
-              <th className="px-4 py-3">Kategori</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {positions.map((p) => (
-              <tr key={p.id}>
-                <td className="px-4 py-2.5 tabular-nums text-stone-600">{p.sortOrder}</td>
-                <td className="px-4 py-2.5 font-mono text-stone-800">{p.code}</td>
-                <td className="px-4 py-2.5 font-semibold text-stone-900">{p.name}</td>
-                <td className="px-4 py-2.5 text-stone-600">{p.category}</td>
-                <td className="px-4 py-2.5">{p.isActive ? "Aktif" : "Nonaktif"}</td>
-                <td className="px-4 py-2.5 text-right">
-                  <button
-                    type="button"
-                    onClick={() => loadForEdit(p)}
-                    className="font-semibold text-emerald-800 hover:underline"
-                  >
-                    Ubah
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={positions}
+        keyExtractor={(p) => p.id}
+        density="dense"
+        densityToggleable
+        emptyTitle="Belum Ada Master Jabatan"
+        emptyMessage="Tambahkan jabatan yayasan menggunakan formulir di atas."
+        rowActions={(p) => (
+          <Button type="button" variant="ghost" size="sm" onClick={() => loadForEdit(p)}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Ubah
+          </Button>
+        )}
+      />
     </div>
   );
 }

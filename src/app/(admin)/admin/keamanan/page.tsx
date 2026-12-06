@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser, twoFactorService, SecuritySettingsView } from "@/modules/auth";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -16,22 +17,12 @@ export default async function AdminKeamananPage() {
 
   return (
     <div className="space-y-6">
-      <div className="shadow-xs rounded-xl border border-stone-200 bg-white p-6 sm:p-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-              Pengaturan Keamanan Akun
-            </h1>
-            <p className="mt-1 text-sm text-stone-600">
-              Kelola status autentikasi dua faktor (2FA TOTP), kode pemulihan cadangan,
-              dan kredensial akses.
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={[{ label: "Ringkasan", href: "/admin" }, { label: "Keamanan 2FA" }]}
+        title="Pengaturan Keamanan Akun"
+        description="Kelola status autentikasi dua faktor (2FA TOTP), kode pemulihan cadangan, dan kredensial akses."
+        icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+      />
 
       <SecuritySettingsView
         enrolled={status.enrolled}

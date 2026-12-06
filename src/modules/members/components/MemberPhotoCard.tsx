@@ -70,14 +70,14 @@ export function MemberPhotoCard({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-stone-900">
+          <h2 className="text-base font-semibold text-foreground">
             Foto Anggota (Privat)
           </h2>
-          <p className="text-xs text-stone-500">
-            Disajikan hanya melalui rute otorisasi admin (`/admin/media`).
+          <p className="text-xs text-muted-foreground">
+            Disajikan hanya melalui rute otorisasi admin (<code>/admin/media</code>).
           </p>
         </div>
         {photoAssetId && canUpload && (
@@ -87,7 +87,7 @@ export function MemberPhotoCard({
             disabled={busy}
             onClick={() => void handleRemove()}
           >
-            <Trash2 className="h-3.5 w-3.5" /> Lepas Foto
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Lepas Foto
           </Button>
         )}
       </div>
@@ -97,7 +97,7 @@ export function MemberPhotoCard({
       )}
 
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex h-32 w-24 items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-stone-50">
+        <div className="flex h-32 w-24 items-center justify-center overflow-hidden rounded-lg border border-border bg-neutral-50">
           {photoAssetId && canViewMedia ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -106,29 +106,33 @@ export function MemberPhotoCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <ImageIcon className="h-8 w-8 text-stone-300" />
+            <ImageIcon className="h-8 w-8 text-neutral-300" aria-hidden="true" />
           )}
         </div>
 
-        <div className="space-y-2 text-xs text-stone-600">
+        <div className="space-y-2 text-xs text-muted-foreground">
           <p>
             Status berkas:{" "}
-            <strong>{photoAssetId ? "Tersimpan (PRIVATE)" : "Belum diunggah"}</strong>
+            <strong className="text-foreground">
+              {photoAssetId ? "Tersimpan (PRIVATE)" : "Belum diunggah"}
+            </strong>
           </p>
           {canUpload ? (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50">
-              <Upload className="h-3.5 w-3.5" />
-              {busy ? "Mengunggah..." : "Unggah / Ganti Foto"}
+            <label className="inline-flex cursor-pointer items-center">
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
+                className="peer sr-only"
                 disabled={busy}
                 onChange={(e) => void handleUpload(e)}
               />
+              <span className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-neutral-50 peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                {busy ? "Mengunggah..." : "Unggah / Ganti Foto"}
+              </span>
             </label>
           ) : (
-            <p className="text-stone-400">
+            <p className="text-muted-foreground">
               Perlu izin `members.update` dan `media.upload` untuk mengubah foto.
             </p>
           )}

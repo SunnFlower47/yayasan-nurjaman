@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { IdCard } from "lucide-react";
 import { Alert } from "@/components/shared/Alert";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatIsoDateOnly } from "../lib/date-utils";
 import {
   removeMemberAssetAction,
@@ -92,23 +93,18 @@ export function MemberKtaCard(props: MemberKtaCardProps) {
     if (res.success) props.onUpdated();
   }
 
-  const badgeCls =
-    props.ktaStatus === "ISSUED"
-      ? "bg-emerald-50 text-emerald-800"
-      : "bg-amber-50 text-amber-800";
-
   return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <IdCard className="h-5 w-5 text-emerald-800" />
-          <h2 className="text-base font-semibold text-stone-900">
+          <IdCard className="h-5 w-5 text-primary-800" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-foreground">
             Kartu Tanda Anggota (KTA)
           </h2>
         </div>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeCls}`}>
+        <StatusBadge variant={props.ktaStatus === "ISSUED" ? "success" : "warning"}>
           {props.ktaStatus === "ISSUED" ? "KTA Sudah Terbit" : "KTA Belum Dibuat"}
-        </span>
+        </StatusBadge>
       </div>
 
       {feedback && (

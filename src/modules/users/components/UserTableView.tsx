@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Users } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable } from "@/components/shared/DataTable";
-import { Button } from "@/components/shared/Button";
+import { Button, DataTable, Input, PageHeader, Select } from "@/components/shared";
 import type { PaginatedUsersResult, RoleMatrixItem } from "../types";
-import { CreateUserDialog } from "./CreateUserDialog";
-import { TempPasswordDialog } from "./TempPasswordDialog";
-import { ReauthDialog, type ReauthenticateHandler } from "./ReauthDialog";
+import type { ReauthenticateHandler } from "./ReauthDialog";
 import { USER_TABLE_COLUMNS } from "./user-table-columns";
 
 interface UserTableViewProps {
@@ -17,8 +14,8 @@ interface UserTableViewProps {
   roles: RoleMatrixItem[];
   filters: { search: string; status: string; roleCode: string };
   canCreate: boolean;
-  canManageSuperAdmin: boolean;
-  onReauthenticate: ReauthenticateHandler;
+  canManageSuperAdmin?: boolean | undefined;
+  onReauthenticate?: ReauthenticateHandler | undefined;
 }
 
 function buildUsersUrl(
@@ -42,24 +39,11 @@ function buildUsersUrl(
   return qs ? `/admin/pengguna?${qs}` : "/admin/pengguna";
 }
 
-export function UserTableView({
-  result,
-  roles,
-  filters,
-  canCreate,
-  canManageSuperAdmin,
-  onReauthenticate,
-}: UserTableViewProps) {
+export function UserTableView({ result, roles, filters, canCreate }: UserTableViewProps) {
   const router = useRouter();
   const [search, setSearch] = useState(filters.search);
   const [status, setStatus] = useState(filters.status);
   const [roleCode, setRoleCode] = useState(filters.roleCode);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [tempCreds, setTempCreds] = useState<{
-    username: string;
-    tempPassword: string;
-  } | null>(null);
-  const [pendingRetry, setPendingRetry] = useState<(() => Promise<void>) | null>(null);
 
   function pushQuery(
     next: Partial<{ search: string; status: string; roleCode: string; page: number }>
@@ -67,114 +51,101 @@ export function UserTableView({
     router.push(buildUsersUrl({ search, status, roleCode }, next));
   }
 
+  const statusOptions = [
+    { value: "ALL", label: "Semua Status" },
+    { value: "ACTIVE", label: "Aktif" },
+    { value: "DISABLED", label: "Nonaktif" },
+  ];
+  const roleOptions = [
+    { value: "ALL", label: "Semua Peran" },
+    ...roles.map((r) => ({ value: r.code, label: r.name })),
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
+        breadcrumb={[{ label: "Ringkasan", href: "/admin" }, { label: "Pengguna" }]}
         title="Manajemen Pengguna"
         description="Kelola akun pengurus, penugasan peran, sandi sementara, 2FA, dan sesi aktif."
         icon={<Users className="h-5 w-5" />}
         actions={
           canCreate ? (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" />
+            <Link
+              href="/admin/pengguna/tambah"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-800"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Tambah Pengguna
-            </Button>
+            </Link>
           ) : undefined
         }
       />
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          pushQuery({ page: 1 });
-        }}
-        className="flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-4"
-      >
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
-          <input
-            type="search"
-            aria-label="Cari username, nama, atau email"
-            placeholder="Cari username, nama, atau email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-md border border-stone-300 py-2 pl-9 pr-3 text-sm focus:border-emerald-700 focus:outline-none"
-          />
-        </div>
-        <select
-          aria-label="Filter status akun"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            pushQuery({ status: e.target.value, page: 1 });
-          }}
-          className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700"
-        >
-          <option value="ALL">Semua Status</option>
-          <option value="ACTIVE">Aktif</option>
-          <option value="DISABLED">Nonaktif</option>
-        </select>
-        <select
-          aria-label="Filter peran"
-          value={roleCode}
-          onChange={(e) => {
-            setRoleCode(e.target.value);
-            pushQuery({ roleCode: e.target.value, page: 1 });
-          }}
-          className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700"
-        >
-          <option value="ALL">Semua Peran</option>
-          {roles.map((r) => (
-            <option key={r.code} value={r.code}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" variant="secondary">
-          Terapkan
-        </Button>
-      </form>
 
       <DataTable
         columns={USER_TABLE_COLUMNS}
         data={result.items}
         keyExtractor={(u) => u.id}
-        emptyMessage="Belum ada akun pengguna yang cocok dengan filter."
+        emptyTitle="Belum ada akun pengguna"
+        emptyMessage="Belum ada akun pengguna yang cocok dengan filter pencarian Anda."
+        emptyActionLabel={canCreate ? "Tambah Pengguna Baru" : undefined}
+        onEmptyAction={
+          canCreate ? () => router.push("/admin/pengguna/tambah") : undefined
+        }
+        toolbar={
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              pushQuery({ page: 1 });
+            }}
+            className="flex w-full flex-wrap items-center gap-2.5"
+          >
+            <div className="relative min-w-[200px] flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Cari username, nama, atau email"
+                placeholder="Cari username, nama, atau email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <div className="w-40">
+              <Select
+                ariaLabel="Filter status akun"
+                value={status}
+                options={statusOptions}
+                onValueChange={(val) => {
+                  setStatus(val);
+                  pushQuery({ status: val, page: 1 });
+                }}
+              />
+            </div>
+            <div className="w-44">
+              <Select
+                ariaLabel="Filter peran"
+                value={roleCode}
+                options={roleOptions}
+                onValueChange={(val) => {
+                  setRoleCode(val);
+                  pushQuery({ roleCode: val, page: 1 });
+                }}
+              />
+            </div>
+            <Button type="submit" variant="secondary">
+              Terapkan
+            </Button>
+          </form>
+        }
         pagination={{
           currentPage: result.page,
           totalPages: result.totalPages,
           totalItems: result.totalItems,
           pageSize: result.pageSize,
           onPageChange: (page) => pushQuery({ page }),
-        }}
-      />
-
-      <CreateUserDialog
-        open={createOpen}
-        roles={roles}
-        canManageSuperAdmin={canManageSuperAdmin}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(data) => {
-          setTempCreds(data);
-          router.refresh();
-        }}
-        onRequireReauth={(retry) => setPendingRetry(() => retry)}
-      />
-
-      <TempPasswordDialog
-        username={tempCreds?.username ?? ""}
-        tempPassword={tempCreds?.tempPassword ?? null}
-        onClose={() => setTempCreds(null)}
-      />
-
-      <ReauthDialog
-        open={Boolean(pendingRetry)}
-        onClose={() => setPendingRetry(null)}
-        onReauthenticate={onReauthenticate}
-        onSuccess={async () => {
-          const fn = pendingRetry;
-          setPendingRetry(null);
-          if (fn) await fn();
         }}
       />
     </div>

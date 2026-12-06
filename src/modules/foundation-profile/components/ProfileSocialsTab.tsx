@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { Input } from "@/components/shared/Input";
+import { Button } from "@/components/shared/Button";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { SocialIcon } from "@/components/shared/SocialIcon";
 import type { SocialLinkItemInput } from "../schemas/social-link.schema";
 
 interface Props {
@@ -45,81 +50,92 @@ export function ProfileSocialsTab({ socialLinks, onChange, disabled }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <input
-          type="text"
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
+        <Input
+          label="Platform Media Sosial"
           value={platform}
           onChange={(e) => setPlatform(e.target.value)}
-          placeholder="Platform (misal: Facebook, Instagram, YouTube)"
+          placeholder="Platform (misal: Facebook, Instagram, YouTube, TikTok)"
           disabled={disabled}
-          className="shadow-xs focus:outline-hidden rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
         />
-        <input
+        <Input
+          label="Tautan Profil (URL)"
           type="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://..."
           disabled={disabled}
-          className="shadow-xs focus:outline-hidden rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
         />
-        <button
+        <Button
           type="button"
           onClick={handleAdd}
           disabled={disabled || !platform.trim() || !url.trim()}
-          className="shadow-xs inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="w-full"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Tambah Tautan</span>
-        </button>
+        </Button>
       </div>
 
-      <div className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-        {socialLinks.length === 0 ? (
-          <div className="p-4 text-center text-xs text-stone-500">
-            Belum ada tautan media sosial.
-          </div>
-        ) : (
-          socialLinks.map((s, idx) => (
+      {socialLinks.length === 0 ? (
+        <EmptyState
+          title="Belum Ada Tautan Media Sosial"
+          description="Tambahkan kanal resmi media sosial yayasan agar tampil di halaman publik."
+        />
+      ) : (
+        <div className="divide-y divide-border rounded-lg border border-border bg-card">
+          {socialLinks.map((s, idx) => (
             <div
               key={s.id || idx}
-              className="flex items-center justify-between gap-3 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 p-3.5"
             >
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold uppercase text-stone-800">
-                  {s.platform}:
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-neutral-50">
+                  <SocialIcon platform={s.platform} />
                 </span>
-                <a
-                  href={s.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="max-w-xs truncate text-xs text-emerald-800 hover:underline sm:max-w-md"
-                >
-                  {s.url}
-                </a>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
+                    {s.platform}
+                  </p>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block max-w-xs truncate text-xs text-primary-800 hover:underline sm:max-w-md"
+                  >
+                    {s.url}
+                  </a>
+                </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <StatusBadge variant={s.isActive ? "success" : "neutral"}>
+                  {s.isActive ? "Aktif" : "Nonaktif"}
+                </StatusBadge>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => handleToggle(idx)}
                   disabled={disabled}
-                  className="rounded-sm px-2 py-1 text-xs font-medium text-stone-600 hover:bg-stone-100"
                 >
-                  {s.isActive ? "Aktif" : "Nonaktif"}
-                </button>
-                <button
+                  {s.isActive ? "Nonaktifkan" : "Aktifkan"}
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => handleRemove(idx)}
                   disabled={disabled}
-                  className="rounded-sm p-1 text-red-600 hover:bg-red-50"
-                  title="Hapus tautan"
+                  aria-label="Hapus tautan"
+                  className="text-red-700 hover:bg-red-50 hover:text-red-800"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </Button>
               </div>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

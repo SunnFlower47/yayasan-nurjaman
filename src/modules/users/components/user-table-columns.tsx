@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import type { ColumnDef } from "@/components/shared/DataTable";
+import { StatusBadge, type ColumnDef } from "@/components/shared";
 import type { UserSummaryItem } from "../types";
 
 export const USER_TABLE_COLUMNS: ColumnDef<UserSummaryItem>[] = [
@@ -11,18 +11,18 @@ export const USER_TABLE_COLUMNS: ColumnDef<UserSummaryItem>[] = [
       <div>
         <Link
           href={`/admin/pengguna/${u.id}`}
-          className="font-semibold text-stone-900 hover:text-emerald-800 hover:underline"
+          className="font-semibold text-foreground hover:text-primary hover:underline"
         >
           {u.name}
         </Link>
-        <p className="font-mono text-xs text-stone-500">@{u.username}</p>
+        <p className="font-mono text-xs text-muted-foreground">@{u.username}</p>
       </div>
     ),
   },
   {
     key: "email",
     header: "Email",
-    render: (u) => <span className="text-stone-700">{u.email}</span>,
+    render: (u) => <span className="text-neutral-700">{u.email}</span>,
   },
   {
     key: "roles",
@@ -30,12 +30,9 @@ export const USER_TABLE_COLUMNS: ColumnDef<UserSummaryItem>[] = [
     render: (u) => (
       <div className="flex flex-wrap gap-1">
         {u.roles.map((r) => (
-          <span
-            key={r.code}
-            className="rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-800"
-          >
+          <StatusBadge key={r.code} variant="neutral">
             {r.name}
-          </span>
+          </StatusBadge>
         ))}
       </div>
     ),
@@ -45,19 +42,11 @@ export const USER_TABLE_COLUMNS: ColumnDef<UserSummaryItem>[] = [
     header: "Keamanan",
     render: (u) => (
       <div className="flex flex-wrap gap-1">
-        <span
-          className={`rounded px-2 py-0.5 text-xs font-medium ${
-            u.hasTwoFactor
-              ? "bg-emerald-50 text-emerald-800"
-              : "bg-amber-50 text-amber-800"
-          }`}
-        >
+        <StatusBadge variant={u.hasTwoFactor ? "success" : "warning"}>
           {u.hasTwoFactor ? "2FA Aktif" : "Belum 2FA"}
-        </span>
+        </StatusBadge>
         {u.mustChangePassword && (
-          <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
-            Ganti Sandi
-          </span>
+          <StatusBadge variant="accent">Wajib Ganti Sandi</StatusBadge>
         )}
       </div>
     ),
@@ -66,15 +55,9 @@ export const USER_TABLE_COLUMNS: ColumnDef<UserSummaryItem>[] = [
     key: "status",
     header: "Status",
     render: (u) => (
-      <span
-        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-          u.status === "ACTIVE"
-            ? "bg-emerald-50 text-emerald-800"
-            : "bg-red-50 text-red-700"
-        }`}
-      >
+      <StatusBadge variant={u.status === "ACTIVE" ? "success" : "danger"}>
         {u.status === "ACTIVE" ? "Aktif" : "Nonaktif"}
-      </span>
+      </StatusBadge>
     ),
   },
   {
@@ -84,7 +67,7 @@ export const USER_TABLE_COLUMNS: ColumnDef<UserSummaryItem>[] = [
     render: (u) => (
       <Link
         href={`/admin/pengguna/${u.id}`}
-        className="text-xs font-semibold text-emerald-800 hover:underline"
+        className="text-xs font-semibold text-primary hover:underline"
       >
         Kelola →
       </Link>
