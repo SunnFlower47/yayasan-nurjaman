@@ -140,7 +140,7 @@ test.describe("E2E Autentikasi Pengurus, Sesi, Ganti Sandi & 2FA TOTP Wajib", ()
 
     const firstRecoveryCode = (await recoveryCodeElements.first().innerText()).trim();
 
-    await page.check("input[type='checkbox']");
+    await page.getByRole("checkbox").click();
     await page.click("button:has-text('Lanjutkan ke Panel Administrasi')");
 
     await expect(page).toHaveURL(/\/admin/, { timeout: 10000 });

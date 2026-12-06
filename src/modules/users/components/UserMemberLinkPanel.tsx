@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Link2, Unlink } from "lucide-react";
 import { Button } from "@/components/shared/Button";
@@ -25,6 +25,9 @@ export function UserMemberLinkPanel({
   onRequireReauth,
 }: UserMemberLinkPanelProps) {
   const [selectedMemberId, setSelectedMemberId] = useState(user.memberId ?? "NONE");
+  useEffect(() => {
+    setSelectedMemberId(user.memberId ?? "NONE");
+  }, [user.memberId]);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
     variant: "success" | "danger";

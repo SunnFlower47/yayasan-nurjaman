@@ -55,7 +55,7 @@ export function ProfileSocialsTab({ socialLinks, onChange, disabled }: Props) {
           label="Platform Media Sosial"
           value={platform}
           onChange={(e) => setPlatform(e.target.value)}
-          placeholder="Facebook, Instagram, YouTube, TikTok..."
+          placeholder="Platform (misal: Facebook, Instagram, YouTube, TikTok)"
           disabled={disabled}
         />
         <Input

@@ -4,7 +4,6 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import { LogOut, Menu, User } from "lucide-react";
 import { Breadcrumb, Button, StatusBadge } from "@/components/shared";
-import { logoutAction } from "@/modules/auth";
 import { buildAdminBreadcrumbs } from "./nav-groups";
 
 interface AdminHeaderProps {
@@ -18,6 +17,7 @@ interface AdminHeaderProps {
   }>;
   mobileOpen: boolean;
   onOpenMobileMenu: () => void;
+  onLogout: () => Promise<void>;
 }
 
 export function AdminHeader({
@@ -25,6 +25,7 @@ export function AdminHeader({
   roles,
   mobileOpen,
   onOpenMobileMenu,
+  onLogout,
 }: AdminHeaderProps) {
   const pathname = usePathname();
   const breadcrumbs = buildAdminBreadcrumbs(pathname);
@@ -68,7 +69,7 @@ export function AdminHeader({
           </div>
         </div>
 
-        <form action={logoutAction}>
+        <form action={onLogout}>
           <Button type="submit" variant="outline" size="sm">
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Keluar</span>

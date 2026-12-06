@@ -3,9 +3,8 @@ import { History } from "lucide-react";
 import { requirePermission } from "@/modules/auth";
 import { auditService } from "@/modules/audit";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable } from "@/components/shared/DataTable";
-import { auditColumns } from "./audit-columns";
 import { AuditFilterToolbar } from "./AuditFilterToolbar";
+import { AuditTableClient } from "./AuditTableClient";
 
 export const metadata: Metadata = {
   title: "Jejak Audit | Yayasan Nurjaman Bongas Purwakarta",
@@ -62,14 +61,8 @@ export default async function AuditLogPage({
         hasFilter={filter.hasFilter}
       />
 
-      <DataTable
-        columns={auditColumns}
+      <AuditTableClient
         data={paginated.data}
-        keyExtractor={(item) => item.id}
-        density="dense"
-        densityToggleable
-        emptyTitle="Belum Ada Riwayat Audit"
-        emptyMessage="Belum ada riwayat aktivitas yang tercatat untuk filter ini."
         pagination={{
           currentPage: paginated.page,
           totalPages: paginated.totalPages,

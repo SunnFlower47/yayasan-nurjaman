@@ -11,6 +11,7 @@ interface AdminShellProps {
   permissions: string[];
   foundationName: string;
   logoUrl?: string | null | undefined;
+  onLogout: () => Promise<void>;
   children: React.ReactNode;
 }
 
@@ -22,6 +23,7 @@ export function AdminShell({
   permissions,
   foundationName,
   logoUrl,
+  onLogout,
   children,
 }: AdminShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -95,6 +97,7 @@ export function AdminShell({
               roles={roles}
               mobileOpen={mobileOpen}
               onOpenMobileMenu={() => setMobileOpen(true)}
+              onLogout={onLogout}
             />
           </div>
           <main

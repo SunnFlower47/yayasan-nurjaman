@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/shared/Button";
+import { Button, getButtonClasses } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
 import { Select } from "@/components/shared/Select";
 import { DatePicker } from "@/components/shared/DatePicker";
@@ -50,7 +50,7 @@ export function CreateMemberPageView() {
         description: `${fullName} berhasil didaftarkan dengan nomor ${res.data.memberNo}.`,
         variant: "success",
       });
-      router.push(`/admin/anggota/${res.data.id}`);
+      router.push("/admin/anggota");
       router.refresh();
     } finally {
       setSubmitting(false);
@@ -69,11 +69,12 @@ export function CreateMemberPageView() {
         description="Nomor anggota diterbitkan berurutan otomatis tanpa celah; privasi bawaan tidak publik."
         icon={<UserPlus className="h-5 w-5" aria-hidden="true" />}
         actions={
-          <Link href="/admin/anggota">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Kembali ke Daftar
-            </Button>
+          <Link
+            href="/admin/anggota"
+            className={getButtonClasses({ variant: "outline", size: "sm" })}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Kembali ke Daftar
           </Link>
         }
       />
@@ -156,10 +157,11 @@ export function CreateMemberPageView() {
         />
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-          <Link href="/admin/anggota">
-            <Button type="button" variant="outline" disabled={submitting}>
-              Batal
-            </Button>
+          <Link
+            href="/admin/anggota"
+            className={getButtonClasses({ variant: "outline" })}
+          >
+            Batal
           </Link>
           <Button type="submit" isLoading={submitting}>
             <UserPlus className="h-4 w-4" aria-hidden="true" />

@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { requireUser, getUserRoles, getUserPermissions } from "@/modules/auth";
+import {
+  requireUser,
+  getUserRoles,
+  getUserPermissions,
+  logoutAction,
+} from "@/modules/auth";
 import { foundationProfileService } from "@/modules/foundation-profile";
 import { AdminShell } from "@/components/layout/AdminShell";
 
@@ -30,6 +35,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       permissions={permissions}
       foundationName={foundationInfo?.name || "Yayasan Nurjaman"}
       logoUrl={foundationInfo?.logoUrl}
+      onLogout={logoutAction}
     >
       {children}
     </AdminShell>

@@ -27,6 +27,19 @@ const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {
   lg: "h-11 px-5 text-base gap-2",
 };
 
+const BASE_CLASSES =
+  "inline-flex select-none items-center justify-center rounded-md font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+
+export function getButtonClasses(opts?: {
+  variant?: ButtonProps["variant"] | undefined;
+  size?: ButtonProps["size"] | undefined;
+  className?: string | undefined;
+}): string {
+  const variant = opts?.variant ?? "primary";
+  const size = opts?.size ?? "md";
+  return cn(BASE_CLASSES, VARIANT_CLASSES[variant], SIZE_CLASSES[size], opts?.className);
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -46,12 +59,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       type={type}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
-      className={cn(
-        "inline-flex select-none items-center justify-center rounded-md font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
-        VARIANT_CLASSES[variant],
-        SIZE_CLASSES[size],
-        className
-      )}
+      className={getButtonClasses({ variant, size, className })}
       {...props}
     >
       {isLoading && (

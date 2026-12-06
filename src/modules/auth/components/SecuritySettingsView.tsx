@@ -8,7 +8,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { regenerateRecoveryAction } from "../actions/regenerate-recovery.action";
-import { Button } from "@/components/shared/Button";
+import { Button, getButtonClasses } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useToast } from "@/components/shared/Toast";
@@ -162,10 +162,11 @@ export function SecuritySettingsView({ enrolled, remainingCodes: initialCodes }:
           </div>
         </div>
 
-        <Link href="/ganti-password">
-          <Button variant="outline" size="sm">
-            Perbarui Kata Sandi
-          </Button>
+        <Link
+          href="/ganti-password"
+          className={getButtonClasses({ variant: "outline", size: "sm" })}
+        >
+          Perbarui Kata Sandi
         </Link>
       </div>
     </div>

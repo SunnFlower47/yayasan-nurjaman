@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
-import { Button } from "./Button";
+import { Button, getButtonClasses } from "./Button";
 import { LottieAsset } from "./LottieAsset";
 
 export interface EmptyStateProps {
@@ -49,8 +49,11 @@ function EmptyAction({
   if (!actionLabel) return null;
   if (actionHref) {
     return (
-      <Link href={actionHref} className="mt-4">
-        <Button size="sm">{actionLabel}</Button>
+      <Link
+        href={actionHref}
+        className={getButtonClasses({ size: "sm", className: "mt-4" })}
+      >
+        {actionLabel}
       </Link>
     );
   }

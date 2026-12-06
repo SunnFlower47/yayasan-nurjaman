@@ -64,7 +64,7 @@ export function UserDetailView({
       />
 
       <UserMemberLinkPanel
-        key={`member-link-${user.id}-${user.version}`}
+        key={`member-link-${user.id}`}
         user={user}
         availableMembers={availableMembers}
         canUpdate={permissions.canUpdate}

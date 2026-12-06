@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Printer } from "lucide-react";
-import { Button } from "@/components/shared/Button";
+import { Button, getButtonClasses } from "@/components/shared/Button";
 import { formatIsoDateOnly } from "../lib/date-utils";
 import type { MemberStatusType, MemberSummaryItem } from "../types";
 
@@ -29,11 +29,12 @@ export function PrintMembersView(p: PrintMembersViewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href="/admin/anggota">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Kembali ke Daftar Anggota
-          </Button>
+        <Link
+          href="/admin/anggota"
+          className={getButtonClasses({ variant: "outline", size: "sm" })}
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Kembali ke Daftar Anggota
         </Link>
         <Button onClick={() => window.print()}>
           <Printer className="h-4 w-4" aria-hidden="true" />
@@ -55,7 +56,7 @@ export function PrintMembersView(p: PrintMembersViewProps) {
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="font-serif text-lg font-bold uppercase tracking-wide text-neutral-900">
-              {orgName}
+              Daftar Anggota {orgName}
             </h1>
             {p.foundationAddress && (
               <p className="text-xs text-neutral-700">{p.foundationAddress}</p>

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/shared/Button";
+import { Button, getButtonClasses } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
 import {
   ReauthDialog,
@@ -82,11 +82,12 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
         icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />}
         actions={
           <>
-            <Link href="/admin/anggota">
-              <Button variant="outline" size="sm">
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Kembali ke Daftar
-              </Button>
+            <Link
+              href="/admin/anggota"
+              className={getButtonClasses({ variant: "outline", size: "sm" })}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Kembali ke Daftar
             </Link>
             <Button
               type="button"

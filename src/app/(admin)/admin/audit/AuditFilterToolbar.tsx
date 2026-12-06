@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Filter } from "lucide-react";
 import { Input } from "@/components/shared/Input";
 import { DatePicker } from "@/components/shared/DatePicker";
-import { Button } from "@/components/shared/Button";
+import { Button, getButtonClasses } from "@/components/shared/Button";
 
 interface AuditFilterToolbarProps {
   action?: string | undefined;
@@ -66,10 +66,11 @@ export function AuditFilterToolbar({
           <span>Saring</span>
         </Button>
         {hasFilter && (
-          <Link href="/admin/audit">
-            <Button type="button" variant="outline" size="md">
-              Reset
-            </Button>
+          <Link
+            href="/admin/audit"
+            className={getButtonClasses({ variant: "outline", size: "md" })}
+          >
+            Reset
           </Link>
         )}
       </div>

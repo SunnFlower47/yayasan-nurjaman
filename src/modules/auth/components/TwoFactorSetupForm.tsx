@@ -26,7 +26,7 @@ function RecoveryCodesStep({ recoveryCodes }: { recoveryCodes: string[] }) {
 
   return (
     <div className="space-y-5">
-      <Alert variant="warning" title="Simpan Kode Pemulihan Anda">
+      <Alert variant="warning" title="Simpan Kode Pemulihan Anda!">
         Kode ini hanya ditampilkan SATU KALI. Gunakan kode cadangan apabila Anda
         kehilangan akses ke aplikasi autentikator.
       </Alert>

@@ -10,7 +10,7 @@ import {
   Printer,
   ShieldAlert,
 } from "lucide-react";
-import { Button } from "@/components/shared/Button";
+import { Button, getButtonClasses } from "@/components/shared/Button";
 
 interface MemberToolbarActionsProps {
   filters: { search: string; status: string; positionId: string; ktaStatus: string };
@@ -70,11 +70,12 @@ export function MemberToolbarActions({
       </Button>
 
       {canImport && (
-        <Link href="/admin/anggota/impor">
-          <Button variant="outline" size="sm">
-            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-            Impor CSV
-          </Button>
+        <Link
+          href="/admin/anggota/impor"
+          className={getButtonClasses({ variant: "outline", size: "sm" })}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+          Impor CSV
         </Link>
       )}
 
@@ -94,21 +95,23 @@ export function MemberToolbarActions({
               Ekspor + NIK
             </Button>
           )}
-          <Link href={printHref}>
-            <Button variant="outline" size="sm">
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              Cetak Daftar
-            </Button>
+          <Link
+            href={printHref}
+            className={getButtonClasses({ variant: "outline", size: "sm" })}
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            Cetak Daftar
           </Link>
         </>
       )}
 
       {canCreate && (
-        <Link href="/admin/anggota/tambah">
-          <Button size="sm">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah Anggota
-          </Button>
+        <Link
+          href="/admin/anggota/tambah"
+          className={getButtonClasses({ variant: "primary", size: "sm" })}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Tambah Anggota
         </Link>
       )}
     </div>

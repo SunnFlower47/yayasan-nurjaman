@@ -88,18 +88,21 @@ test.describe("E2E Fase 2b: Manajemen Pengguna, Peran & Penegakan HTTP 403", () 
     await page.goto("/admin/pengguna");
     await expect(page.locator("h1")).toContainText("Manajemen Pengguna");
 
-    await page.click("button:has-text('Tambah Pengguna')");
+    await page.getByRole("link", { name: /Tambah Pengguna/i }).click();
+    await expect(page).toHaveURL(/\/admin\/pengguna\/tambah/);
     await page.fill("input[name='username']", createdBendaharaUsername);
     await page.fill("input[name='name']", "Bendahara Uji Fase 2b");
     await page.fill(
       "input[name='email']",
       `${createdBendaharaUsername}@yayasan-nurjaman.org`
     );
-    await page.check("input[type='checkbox'][value='BENDAHARA']");
+    await page.getByRole("checkbox", { name: /Bendahara/i }).click();
     await page.click("button:has-text('Buat Akun')");
 
     // Modal Re-autentikasi 5 menit wajib muncul karena reauthAt diset 10 menit lalu
-    await expect(page.locator("#reauth-dialog-title")).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByRole("dialog", { name: /Konfirmasi Identitas Ulang/i })
+    ).toBeVisible({ timeout: 10000 });
     const step = BigInt(Math.floor(Date.now() / 30000));
     const totpCode = calculateTotpCode(saRawSecret, step);
     await page.fill("input[name='reauthPassword']", actorPassword);
@@ -112,7 +115,9 @@ test.describe("E2E Fase 2b: Manajemen Pengguna, Peran & Penegakan HTTP 403", () 
     expect(capturedTempPassword.length).toBeGreaterThanOrEqual(16);
 
     await page.click("button:has-text('Saya Sudah Menyalinnya')");
-    await expect(page.locator(`text=@${createdBendaharaUsername}`)).toBeVisible({
+    await expect(
+      page.locator("table").getByText(`@${createdBendaharaUsername}`)
+    ).toBeVisible({
       timeout: 10000,
     });
     expect(cspViolations).toEqual([]);
@@ -146,7 +151,7 @@ test.describe("E2E Fase 2b: Manajemen Pengguna, Peran & Penegakan HTTP 403", () 
     await expect(page.locator("text=Simpan Kode Pemulihan Anda!")).toBeVisible({
       timeout: 10000,
     });
-    await page.check("input[type='checkbox']");
+    await page.getByRole("checkbox").click();
     await page.click("button:has-text('Lanjutkan ke Panel Administrasi')");
 
     await expect(page).toHaveURL(/\/admin/, { timeout: 10000 });
@@ -167,7 +172,10 @@ test.describe("E2E Fase 2b: Manajemen Pengguna, Peran & Penegakan HTTP 403", () 
 
     const navResp = await page.goto("/admin/audit");
     expect(navResp?.status()).toBe(403);
-    await expect(page.locator("text=403 — Akses Ditolak")).toBeVisible();
+    await expect(page.getByText("403 — Akses Ditolak")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Anda Tidak Memiliki Izin/i })
+    ).toBeVisible();
   });
 
   test("4. halaman /admin/peran mengunci SUPER_ADMIN dan menyimpan pembaruan izin peran lain", async ({
@@ -180,19 +188,21 @@ test.describe("E2E Fase 2b: Manajemen Pengguna, Peran & Penegakan HTTP 403", () 
     await expect(page.locator("h1")).toContainText("Peran & Matriks Izin");
     await expect(page.getByText("Terkunci Penuh", { exact: true })).toBeVisible();
 
-    const superAdminCheckbox = page.locator(
-      "input[aria-label='users.view untuk SUPER_ADMIN']"
-    );
+    const superAdminCheckbox = page.getByRole("checkbox", {
+      name: "users.view untuk SUPER_ADMIN",
+    });
     await expect(superAdminCheckbox).toBeDisabled();
 
-    const editorMediaUpload = page.locator(
-      "input[aria-label='media.upload untuk EDITOR_KONTEN']"
-    );
+    const editorMediaUpload = page.getByRole("checkbox", {
+      name: "media.upload untuk EDITOR_KONTEN",
+    });
     const wasChecked = await editorMediaUpload.isChecked();
     await editorMediaUpload.click();
     await page.click("button:has-text('Simpan')");
     await expect(
-      page.locator("text=Matriks izin untuk peran EDITOR_KONTEN berhasil disimpan.")
+      page
+        .locator("#main-content")
+        .getByText("Matriks izin untuk peran EDITOR_KONTEN berhasil disimpan.")
     ).toBeVisible({
       timeout: 10000,
     });
@@ -202,7 +212,9 @@ test.describe("E2E Fase 2b: Manajemen Pengguna, Peran & Penegakan HTTP 403", () 
       await editorMediaUpload.click();
       await page.click("button:has-text('Simpan')");
       await expect(
-        page.locator("text=Matriks izin untuk peran EDITOR_KONTEN berhasil disimpan.")
+        page
+          .locator("#main-content")
+          .getByText("Matriks izin untuk peran EDITOR_KONTEN berhasil disimpan.")
       ).toBeVisible({
         timeout: 10000,
       });
