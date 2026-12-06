@@ -66,3 +66,6 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 /prisma/schema/migrations
+
+# UI audit screenshots & review gallery
+/artifacts/
