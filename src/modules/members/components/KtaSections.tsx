@@ -3,6 +3,9 @@
 import React from "react";
 import { BadgeCheck, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/shared/Button";
+import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
+import { DatePicker } from "@/components/shared/DatePicker";
 import type { KtaStatusType } from "../types";
 
 export function KtaFormSection(p: {
@@ -21,52 +24,39 @@ export function KtaFormSection(p: {
   return (
     <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">Status</label>
-          <select
-            aria-label="Status KTA"
-            disabled={!p.canManageKta || p.busy}
-            value={p.status}
-            onChange={(e) => p.onStatus(e.target.value as KtaStatusType)}
-            className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm"
-          >
-            <option value="NOT_ISSUED">Belum Dibuat</option>
-            <option value="ISSUED">Sudah Terbit</option>
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">
-            Nomor KTA (Opsional)
-          </label>
-          <input
-            aria-label="Nomor KTA"
-            disabled={!p.canManageKta || p.busy}
-            value={p.noValue}
-            onChange={(e) => p.onNo(e.target.value)}
-            placeholder="Misal: KTA-YNBP-001"
-            className="w-full rounded-md border border-stone-300 px-3 py-1.5 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">
-            Tanggal Terbit
-          </label>
-          <input
-            type="date"
-            aria-label="Tanggal terbit KTA"
-            disabled={!p.canManageKta || p.busy}
-            value={p.issuedOn}
-            onChange={(e) => p.onDate(e.target.value)}
-            className="w-full rounded-md border border-stone-300 px-3 py-1.5 text-sm"
-          />
-        </div>
+        <Select
+          label="Status KTA"
+          ariaLabel="Status KTA"
+          disabled={!p.canManageKta || p.busy}
+          value={p.status}
+          onValueChange={(val) => p.onStatus(val as KtaStatusType)}
+          options={[
+            { value: "NOT_ISSUED", label: "Belum Dibuat" },
+            { value: "ISSUED", label: "Sudah Terbit" },
+          ]}
+        />
+        <Input
+          label="Nomor KTA (Opsional)"
+          aria-label="Nomor KTA"
+          disabled={!p.canManageKta || p.busy}
+          value={p.noValue}
+          onChange={(e) => p.onNo(e.target.value)}
+          placeholder="Misal: KTA-YNBP-001"
+        />
+        <DatePicker
+          label="Tanggal Terbit"
+          disabled={!p.canManageKta || p.busy}
+          value={p.issuedOn}
+          onChange={p.onDate}
+        />
       </div>
 
       {p.canManageKta && (
         <div className="flex flex-wrap gap-2">
           {p.ktaStatus !== "ISSUED" && (
             <Button type="button" size="sm" isLoading={p.busy} onClick={p.onMarkIssued}>
-              <BadgeCheck className="h-4 w-4" /> Tandai KTA Sudah Dibuat
+              <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+              Tandai KTA Sudah Dibuat
             </Button>
           )}
           <Button
@@ -94,32 +84,35 @@ export function KtaScanFooter(p: {
   onRemove: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 border-t border-stone-100 pt-3">
+    <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3">
       {p.ktaPhotoAssetId && p.canViewMedia && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`/admin/media/${p.ktaPhotoAssetId}`}
           alt="Pindaian KTA anggota"
-          className="h-20 w-32 rounded border border-stone-200 object-cover"
+          className="h-20 w-32 rounded border border-border object-cover"
         />
       )}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {p.canUpload && (
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 font-semibold text-stone-700 hover:bg-stone-50">
-            <Upload className="h-3.5 w-3.5" />
-            {p.ktaPhotoAssetId ? "Ganti Pindaian KTA" : "Unggah Pindaian KTA"}
+          <label className="inline-flex cursor-pointer items-center">
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
+              className="peer sr-only"
               disabled={p.busy}
               onChange={p.onUpload}
             />
+            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-neutral-50 peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              {p.ktaPhotoAssetId ? "Ganti Pindaian KTA" : "Unggah Pindaian KTA"}
+            </span>
           </label>
         )}
         {p.ktaPhotoAssetId && p.canManageKta && (
           <Button variant="outline" size="sm" disabled={p.busy} onClick={p.onRemove}>
-            <Trash2 className="h-3.5 w-3.5" /> Lepas Pindaian
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Lepas Pindaian
           </Button>
         )}
       </div>

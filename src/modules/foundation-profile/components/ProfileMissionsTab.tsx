@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Input } from "@/components/shared/Input";
+import { Button } from "@/components/shared/Button";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import type { MissionItemInput } from "../schemas/mission.schema";
 
 interface Props {
@@ -53,88 +57,98 @@ export function ProfileMissionsTab({ missions, onChange, disabled }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        <input
-          type="text"
-          value={newText}
-          onChange={(e) => setNewText(e.target.value)}
-          placeholder="Tulis butir pernyataan misi baru yayasan..."
-          disabled={disabled}
-          className="shadow-xs focus:outline-hidden flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-stone-100"
-        />
-        <button
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <Input
+            label="Butir Misi Baru"
+            value={newText}
+            onChange={(e) => setNewText(e.target.value)}
+            placeholder="Tulis butir pernyataan misi baru yayasan..."
+            disabled={disabled}
+          />
+        </div>
+        <Button
           type="button"
           onClick={handleAdd}
           disabled={disabled || !newText.trim()}
-          className="shadow-xs inline-flex items-center gap-1.5 rounded-md bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="shrink-0"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Tambah Misi</span>
-        </button>
+        </Button>
       </div>
 
-      <div className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-        {missions.length === 0 ? (
-          <div className="p-4 text-center text-xs text-stone-500">
-            Belum ada butir misi yang ditambahkan.
-          </div>
-        ) : (
-          missions.map((m, idx) => (
+      {missions.length === 0 ? (
+        <EmptyState
+          title="Belum Ada Butir Misi"
+          description="Tambahkan pernyataan misi lembaga yang akan tampil di profil publik."
+        />
+      ) : (
+        <div className="divide-y divide-border rounded-lg border border-border bg-card">
+          {missions.map((m, idx) => (
             <div
               key={m.id || idx}
-              className="flex items-center justify-between gap-3 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 p-3.5"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold tabular-nums text-primary-800">
                   {idx + 1}
                 </span>
                 <span
-                  className={`text-sm ${m.isActive ? "text-stone-900" : "text-stone-400 line-through"}`}
+                  className={`text-sm ${m.isActive ? "text-foreground" : "text-muted-foreground line-through"}`}
                 >
                   {m.text}
                 </span>
               </div>
-              <div className="flex items-center gap-1">
-                <button
+              <div className="flex items-center gap-1.5">
+                <StatusBadge variant={m.isActive ? "success" : "neutral"}>
+                  {m.isActive ? "Aktif" : "Nonaktif"}
+                </StatusBadge>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => handleToggle(idx)}
                   disabled={disabled}
-                  className="rounded-sm px-2 py-1 text-xs font-medium text-stone-600 hover:bg-stone-100"
                 >
                   {m.isActive ? "Nonaktifkan" : "Aktifkan"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => handleMove(idx, -1)}
                   disabled={disabled || idx === 0}
-                  className="rounded-sm p-1 text-stone-500 hover:bg-stone-100 disabled:opacity-30"
-                  title="Naikkan urutan"
+                  aria-label="Naikkan urutan"
                 >
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => handleMove(idx, 1)}
                   disabled={disabled || idx === missions.length - 1}
-                  className="rounded-sm p-1 text-stone-500 hover:bg-stone-100 disabled:opacity-30"
-                  title="Turunkan urutan"
+                  aria-label="Turunkan urutan"
                 >
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => handleRemove(idx)}
                   disabled={disabled}
-                  className="rounded-sm p-1 text-red-600 hover:bg-red-50"
-                  title="Hapus misi"
+                  aria-label="Hapus misi"
+                  className="text-red-700 hover:bg-red-50 hover:text-red-800"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </Button>
               </div>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

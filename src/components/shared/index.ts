@@ -40,3 +40,6 @@ export {
   type MoneyInputProps,
 } from "./MoneyInput";
 export { SummaryCard, type SummaryCardProps } from "./SummaryCard";
+export { LottieAsset, type LottieAssetKind, type LottieAssetProps } from "./LottieAsset";
+export { SocialIcon } from "./SocialIcon";
+export { StatusPageCard, type StatusPageCardProps } from "./StatusPageCard";

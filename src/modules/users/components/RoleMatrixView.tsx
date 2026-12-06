@@ -3,8 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Alert } from "@/components/shared/Alert";
+import { Alert, PageHeader, useToast } from "@/components/shared";
 import { updateRolePermissionsAction } from "../actions/role-matrix.action";
 import type { PermissionCatalogItem, RoleMatrixItem } from "../types";
 import { RoleMatrixTable } from "./RoleMatrixTable";
@@ -24,6 +23,7 @@ export function RoleMatrixView({
   onReauthenticate,
 }: RoleMatrixViewProps) {
   const router = useRouter();
+  const { notify } = useToast();
   const [drafts, setDrafts] = useState<Record<string, string[]>>(() =>
     Object.fromEntries(roles.map((r) => [r.code, r.permissionCodes]))
   );
@@ -81,10 +81,9 @@ export function RoleMatrixView({
         next.delete(roleCode);
         return next;
       });
-      setFeedback({
-        variant: "success",
-        text: `Matriks izin untuk peran ${roleCode} berhasil disimpan.`,
-      });
+      const msg = `Matriks izin untuk peran ${roleCode} berhasil disimpan.`;
+      setFeedback({ variant: "success", text: msg });
+      notify({ title: "Matriks Izin Diperbarui", description: msg, variant: "success" });
       router.refresh();
     } finally {
       setSavingRole(null);
@@ -94,7 +93,8 @@ export function RoleMatrixView({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Peran &amp; Matriks Izin"
+        breadcrumb={[{ label: "Ringkasan", href: "/admin" }, { label: "Peran & Izin" }]}
+        title="Peran & Matriks Izin"
         description="Peran sistem bawaan tidak dapat dihapus. Super Admin terkunci penuh; perubahan peran lain memerlukan re-autentikasi 5 menit."
         icon={<ShieldCheck className="h-5 w-5" />}
       />

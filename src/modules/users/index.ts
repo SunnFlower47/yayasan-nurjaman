@@ -65,5 +65,6 @@ export {
 export { updateRolePermissionsAction } from "./actions/role-matrix.action";
 
 export { UserTableView } from "./components/UserTableView";
+export { CreateUserPageView } from "./components/CreateUserPageView";
 export { UserDetailView } from "./components/UserDetailView";
 export { RoleMatrixView } from "./components/RoleMatrixView";

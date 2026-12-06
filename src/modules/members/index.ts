@@ -82,6 +82,7 @@ export {
 } from "./actions/member-nik.action";
 
 export { MemberTableView } from "./components/MemberTableView";
+export { CreateMemberPageView } from "./components/CreateMemberPageView";
 export { MemberDetailView } from "./components/MemberDetailView";
 export { PositionsManagerView } from "./components/PositionsManagerView";
 export { MemberImportView } from "./components/MemberImportView";

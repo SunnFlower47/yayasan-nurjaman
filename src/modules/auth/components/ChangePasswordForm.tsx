@@ -7,9 +7,7 @@ import {
   type ChangePasswordActionResult,
 } from "../actions/change-password.action";
 import { PASSWORD_MIN_LENGTH } from "../constants";
-import { Input } from "@/components/shared/Input";
-import { Button } from "@/components/shared/Button";
-import { Alert } from "@/components/shared/Alert";
+import { Alert, Button, Input, LottieAsset } from "@/components/shared";
 
 export function ChangePasswordForm() {
   const router = useRouter();
@@ -39,9 +37,12 @@ export function ChangePasswordForm() {
       )}
 
       {isSuccess && (
-        <Alert variant="success" title="Kata Sandi Berhasil Diperbarui">
-          Kata sandi telah diperbarui. Mengalihkan ke panel administrasi...
-        </Alert>
+        <div className="space-y-3">
+          <LottieAsset kind="success" className="mx-auto h-14 w-14" />
+          <Alert variant="success" title="Kata Sandi Berhasil Diperbarui">
+            Kata sandi telah diperbarui. Mengalihkan ke panel administrasi...
+          </Alert>
+        </div>
       )}
 
       <div className="space-y-4">
@@ -52,7 +53,7 @@ export function ChangePasswordForm() {
           type="password"
           autoComplete="current-password"
           required
-          placeholder="••••••••••••"
+          placeholder="Masukkan kata sandi saat ini"
           disabled={isFormDisabled}
         />
 
@@ -64,7 +65,7 @@ export function ChangePasswordForm() {
           autoComplete="new-password"
           required
           placeholder={`Minimal ${PASSWORD_MIN_LENGTH} karakter aman`}
-          helperText={`Minimal ${PASSWORD_MIN_LENGTH} karakter, bukan data pribadi atau kata sandi umum.`}
+          helperText={`Minimal ${PASSWORD_MIN_LENGTH} karakter, hindari data pribadi atau kata sandi umum.`}
           disabled={isFormDisabled}
         />
 

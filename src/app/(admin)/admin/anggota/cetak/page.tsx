@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/modules/auth";
+import { foundationProfileService } from "@/modules/foundation-profile";
 import { memberQuerySchema, memberService, PrintMembersView } from "@/modules/members";
 
 export const metadata: Metadata = {
@@ -37,11 +38,18 @@ export default async function PrintMembersPage({
     ? parsed.data
     : { status: "ALL" as const, ktaStatus: "ALL" as const };
 
-  const members = await memberService.listMembersForPrint(filters);
+  const [members, foundation] = await Promise.all([
+    memberService.listMembersForPrint(filters),
+    foundationProfileService.getPublicProfileInfo(),
+  ]);
+
   return (
     <PrintMembersView
       members={members}
       printedAt={new Date().toISOString().slice(0, 10)}
+      foundationName={foundation.name}
+      foundationAddress={foundation.address}
+      foundationLogoUrl={foundation.logoUrl}
     />
   );
 }

@@ -1,6 +1,11 @@
+"use client";
+
+import React from "react";
+import { usePathname } from "next/navigation";
+import { LogOut, Menu, User } from "lucide-react";
+import { Breadcrumb, Button, StatusBadge } from "@/components/shared";
 import { logoutAction } from "@/modules/auth";
-import { Button } from "@/components/shared/Button";
-import { User, LogOut } from "lucide-react";
+import { buildAdminBreadcrumbs } from "./nav-groups";
 
 interface AdminHeaderProps {
   user: {
@@ -11,44 +16,65 @@ interface AdminHeaderProps {
     code: string;
     name: string;
   }>;
+  mobileOpen: boolean;
+  onOpenMobileMenu: () => void;
 }
 
-export function AdminHeader({ user, roles }: AdminHeaderProps) {
+export function AdminHeader({
+  user,
+  roles,
+  mobileOpen,
+  onOpenMobileMenu,
+}: AdminHeaderProps) {
+  const pathname = usePathname();
+  const breadcrumbs = buildAdminBreadcrumbs(pathname);
+
   return (
-    <header className="sticky top-0 z-10 flex h-16 w-full items-center justify-between border-b border-stone-200 bg-white/95 px-6 backdrop-blur">
-      <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-100 text-stone-600">
-          <User className="h-4 w-4" />
-        </div>
-        <div>
-          <span className="block text-sm font-semibold leading-tight text-stone-900">
-            {user.name}
-          </span>
-          <span className="font-mono text-xs text-stone-500">@{user.username}</span>
-        </div>
-        <div className="ml-2 flex items-center gap-1.5">
-          {roles.map((r) => (
-            <span
-              key={r.code}
-              className="inline-flex items-center rounded border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
-            >
-              {r.name}
-            </span>
-          ))}
+    <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          aria-label="Buka menu navigasi"
+          aria-expanded={mobileOpen}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input bg-background text-foreground hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+        >
+          <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        <div className="hidden min-w-0 md:block">
+          <Breadcrumb items={breadcrumbs} />
         </div>
       </div>
 
-      <form action={logoutAction}>
-        <Button
-          type="submit"
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-2 text-stone-600 hover:border-red-200 hover:text-red-700"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Keluar</span>
-        </Button>
-      </form>
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="hidden items-center gap-2 sm:flex">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-neutral-100 text-muted-foreground">
+            <User className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="text-right">
+            <span className="block max-w-[140px] truncate text-xs font-semibold leading-tight text-foreground">
+              {user.name}
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              @{user.username}
+            </span>
+          </div>
+          <div className="hidden items-center gap-1 lg:flex">
+            {roles.slice(0, 2).map((r) => (
+              <StatusBadge key={r.code} variant="primary">
+                {r.name}
+              </StatusBadge>
+            ))}
+          </div>
+        </div>
+
+        <form action={logoutAction}>
+          <Button type="submit" variant="outline" size="sm">
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Keluar</span>
+          </Button>
+        </form>
+      </div>
     </header>
   );
 }

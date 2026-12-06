@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { ArrowLeft, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
@@ -15,75 +15,10 @@ import {
   previewMemberCsvAction,
 } from "../actions/member-csv.action";
 import type { CsvImportPreviewResult, ExecutedImportResult } from "../types";
+import { MemberImportPreview } from "./MemberImportPreview";
 
 interface MemberImportViewProps {
   onReauthenticate: ReauthenticateHandler;
-}
-
-function ImportPreviewSection({
-  preview,
-  busy,
-  onConfirm,
-}: {
-  preview: CsvImportPreviewResult;
-  busy: boolean;
-  onConfirm: () => void;
-}) {
-  return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-stone-900">
-            Pratinjau: {preview.fileName}
-          </h2>
-          <p className="text-xs text-stone-600">
-            Total {preview.totalRows} baris · Valid:{" "}
-            <strong className="text-emerald-700">{preview.validCount}</strong> · Galat:{" "}
-            <strong className="text-red-700">{preview.errorCount}</strong>
-          </p>
-        </div>
-        {preview.validCount > 0 && (
-          <Button isLoading={busy} onClick={onConfirm}>
-            <CheckCircle2 className="h-4 w-4" /> Konfirmasi Impor {preview.validCount}{" "}
-            Anggota
-          </Button>
-        )}
-      </div>
-
-      <div className="max-h-80 overflow-auto rounded-lg border border-stone-200">
-        <table className="w-full text-left text-xs">
-          <thead className="sticky top-0 bg-stone-50 text-stone-600">
-            <tr>
-              <th className="px-3 py-2">Baris</th>
-              <th className="px-3 py-2">Nama Lengkap</th>
-              <th className="px-3 py-2">Tgl Bergabung</th>
-              <th className="px-3 py-2">NIK (Tersamar)</th>
-              <th className="px-3 py-2">No. KTA</th>
-              <th className="px-3 py-2">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {preview.previewRows.slice(0, 200).map((row) => (
-              <tr key={row.rowNumber} className={row.valid ? "" : "bg-red-50/40"}>
-                <td className="px-3 py-2 font-mono">{row.rowNumber}</td>
-                <td className="px-3 py-2 font-medium">{row.fullName}</td>
-                <td className="px-3 py-2 font-mono">{row.joinedOn}</td>
-                <td className="px-3 py-2 font-mono">{row.maskedNik ?? "-"}</td>
-                <td className="px-3 py-2 font-mono">{row.ktaNo ?? "-"}</td>
-                <td className="px-3 py-2">
-                  {row.valid ? (
-                    <span className="font-medium text-emerald-700">Siap Impor</span>
-                  ) : (
-                    <span className="text-red-700">{row.errorMessage}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
 }
 
 export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
@@ -136,42 +71,49 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/admin/anggota"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900"
-      >
-        <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Anggota
-      </Link>
-
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Data Anggota", href: "/admin/anggota" },
+          { label: "Impor CSV" },
+        ]}
         title="Impor Data Anggota (CSV)"
         description="Unggah CSV sesuai templat resmi. Nomor anggota diterbitkan berurutan otomatis dan NIK langsung dienkripsi."
-        icon={<FileSpreadsheet className="h-5 w-5" />}
+        icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />}
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              window.location.assign("/admin/anggota/ekspor?format=template")
-            }
-          >
-            <Download className="h-4 w-4" /> Unduh Templat CSV
-          </Button>
+          <>
+            <Link href="/admin/anggota">
+              <Button variant="outline" size="sm">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Kembali ke Daftar
+              </Button>
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                window.location.assign("/admin/anggota/ekspor?format=template")
+              }
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Unduh Templat CSV
+            </Button>
+          </>
         }
       />
 
       {error && <Alert variant="danger">{error}</Alert>}
       {result && (
-        <Alert variant="success">
-          Impor selesai (Batch ID: <span className="font-mono">{result.batchId}</span>).
-          Berhasil: <strong>{result.successRows}</strong>, dilewati/galat:{" "}
+        <Alert variant="success" title="Impor Selesai">
+          Batch ID: <span className="font-mono">{result.batchId}</span>. Berhasil:{" "}
+          <strong>{result.successRows}</strong>, dilewati/galat:{" "}
           <strong>{result.failedRows}</strong>.
         </Alert>
       )}
 
-      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
-        <p className="text-xs text-stone-600">
+      <div className="space-y-3 rounded-lg border border-border bg-card p-5">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Kolom wajib: <code>full_name</code> dan <code>joined_on</code> (YYYY-MM-DD).
           Maksimal 5 MB dan 5.000 baris data per impor. Baris ber-NIK duplikat tidak akan
           menimpa data aktif.
@@ -188,7 +130,7 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
               setError(null);
               if (f) void runPreview(f);
             }}
-            className="text-sm text-stone-700"
+            className="text-sm text-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-neutral-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-foreground hover:file:bg-neutral-100"
           />
           {selectedFile && !preview && (
             <Button
@@ -197,14 +139,15 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
               isLoading={busy}
               onClick={() => void runPreview(selectedFile)}
             >
-              <Upload className="h-4 w-4" /> Periksa Pratinjau
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Periksa Pratinjau
             </Button>
           )}
         </div>
       </div>
 
       {preview && (
-        <ImportPreviewSection
+        <MemberImportPreview
           preview={preview}
           busy={busy}
           onConfirm={() => void runConfirm()}

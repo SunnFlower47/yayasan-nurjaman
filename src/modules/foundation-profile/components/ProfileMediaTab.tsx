@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { UploadCloud, AlertCircle } from "lucide-react";
+import { UploadCloud } from "lucide-react";
+import { Alert } from "@/components/shared/Alert";
 
 export interface UploadMediaActionResult {
   success: boolean;
@@ -46,6 +47,11 @@ interface MediaCardProps {
   objectFit?: "contain" | "cover";
 }
 
+function getUploadButtonLabel(isUploading: boolean, hasAsset: boolean): string {
+  if (isUploading) return "Mengunggah...";
+  return hasAsset ? "Ganti Gambar" : "Pilih Gambar";
+}
+
 function MediaCard({
   title,
   hint,
@@ -57,19 +63,16 @@ function MediaCard({
   onUpload,
   objectFit = "contain",
 }: MediaCardProps) {
-  const btnText = isUploading
-    ? "Mengunggah..."
-    : hasAsset
-      ? "Ganti Gambar"
-      : "Pilih Gambar";
+  const btnText = getUploadButtonLabel(isUploading, hasAsset);
+  const fitClass = objectFit === "cover" ? "rounded-sm object-cover" : "object-contain";
 
   return (
-    <div className="rounded-lg border border-stone-200 bg-stone-50/50 p-4">
-      <span className="block text-xs font-semibold uppercase text-stone-700">
+    <div className="bg-neutral-50/70 rounded-lg border border-border p-4">
+      <span className="block text-xs font-semibold uppercase tracking-wide text-foreground">
         {title}
       </span>
-      <p className="mt-0.5 text-xs text-stone-500">{hint}</p>
-      <div className="mt-3 flex h-32 items-center justify-center rounded-md border border-dashed border-stone-300 bg-white p-2">
+      <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+      <div className="mt-3 flex h-36 items-center justify-center rounded-md border border-dashed border-neutral-300 bg-card p-3">
         {preview ? (
           <div className="relative h-full w-full">
             <Image
@@ -77,14 +80,12 @@ function MediaCard({
               alt={title}
               fill
               unoptimized={preview.startsWith("/uploads/")}
-              className={
-                objectFit === "cover" ? "rounded-sm object-cover" : "object-contain"
-              }
-              sizes="160px"
+              className={fitClass}
+              sizes="180px"
             />
           </div>
         ) : (
-          <span className="text-xs text-stone-400">Belum ada gambar</span>
+          <span className="text-xs text-muted-foreground">Belum ada gambar</span>
         )}
       </div>
       <label htmlFor={inputId} className="mt-3 block">
@@ -95,10 +96,10 @@ function MediaCard({
           accept="image/png,image/jpeg,image/webp"
           disabled={disabled || isUploading}
           onChange={onUpload}
-          className="hidden"
+          className="peer sr-only"
         />
-        <span className="shadow-xs flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50">
-          <UploadCloud className="h-3.5 w-3.5" />
+        <span className="flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-neutral-50 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
+          <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
           {btnText}
         </span>
       </label>
@@ -159,18 +160,14 @@ export function ProfileMediaTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {uploadError && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{uploadError}</span>
-        </div>
+        <Alert variant="danger" title="Unggah Berkas Ditolak">
+          {uploadError}
+        </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <MediaCard
           inputId="upload-logo"
           title="Logo Resmi Yayasan"

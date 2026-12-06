@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { Save } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
+import { DatePicker } from "@/components/shared/DatePicker";
+import { Checkbox } from "@/components/shared/Checkbox";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Alert } from "@/components/shared/Alert";
 import { updateMemberAction } from "../actions/member-mutations.action";
 import { revealMemberNikAction } from "../actions/member-nik.action";
@@ -22,6 +26,11 @@ function formatDateInput(d: Date | null): string {
   return d ? new Date(d).toISOString().slice(0, 10) : "";
 }
 
+function resolveNikMode(clearNik: boolean, newNik: string): "CLEAR" | "SET" | "KEEP" {
+  if (clearNik) return "CLEAR";
+  return newNik.trim() ? "SET" : "KEEP";
+}
+
 export function MemberEditForm({
   member,
   canUpdate,
@@ -30,7 +39,7 @@ export function MemberEditForm({
   onRequireReauth,
 }: MemberEditFormProps) {
   const [fullName, setFullName] = useState(member.fullName);
-  const [gender, setGender] = useState(member.gender ?? "");
+  const [gender, setGender] = useState(member.gender ?? "NONE");
   const [birthPlace, setBirthPlace] = useState(member.birthPlace ?? "");
   const [birthDate, setBirthDate] = useState(formatDateInput(member.birthDate));
   const [newNik, setNewNik] = useState("");
@@ -68,12 +77,12 @@ export function MemberEditForm({
     setSaving(true);
     setFeedback(null);
     try {
-      const nikMode = clearNik ? "CLEAR" : newNik.trim() ? "SET" : "KEEP";
+      const nikMode = resolveNikMode(clearNik, newNik);
       const res = await updateMemberAction({
         memberId: member.id,
         version: member.version,
         fullName,
-        gender: gender ? (gender as "L" | "P") : null,
+        gender: gender === "L" || gender === "P" ? gender : null,
         birthPlace,
         birthDate,
         nik: nikMode === "SET" ? newNik.trim() : undefined,
@@ -106,15 +115,19 @@ export function MemberEditForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-stone-200 bg-white p-6"
+      className="space-y-4 rounded-lg border border-border bg-card p-6"
     >
-      <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-        <h2 className="text-base font-semibold text-stone-900">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="text-base font-semibold text-foreground">
           Profil Anggota ({member.memberNo})
         </h2>
-        <span className="font-mono text-xs text-stone-500">Versi #{member.version}</span>
+        <StatusBadge variant="neutral" className="font-mono">
+          Versi #{member.version}
+        </StatusBadge>
       </div>
+
       {feedback && <Alert variant={feedback.variant}>{feedback.text}</Alert>}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           label="Nama Lengkap"
@@ -123,32 +136,27 @@ export function MemberEditForm({
           disabled={!canUpdate}
           required
         />
-        <div>
-          <label className="mb-1 block text-sm font-medium text-stone-700">
-            Jenis Kelamin
-          </label>
-          <select
-            value={gender}
-            disabled={!canUpdate}
-            onChange={(e) => setGender(e.target.value)}
-            className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm disabled:bg-stone-50"
-          >
-            <option value="">-- Belum dipilih --</option>
-            <option value="L">Laki-laki</option>
-            <option value="P">Perempuan</option>
-          </select>
-        </div>
+        <Select
+          label="Jenis Kelamin"
+          value={gender}
+          disabled={!canUpdate}
+          onValueChange={setGender}
+          options={[
+            { value: "NONE", label: "Belum dipilih" },
+            { value: "L", label: "Laki-laki (L)" },
+            { value: "P", label: "Perempuan (P)" },
+          ]}
+        />
         <Input
           label="Tempat Lahir"
           value={birthPlace}
           onChange={(e) => setBirthPlace(e.target.value)}
           disabled={!canUpdate}
         />
-        <Input
+        <DatePicker
           label="Tanggal Lahir"
-          type="date"
           value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
+          onChange={setBirthDate}
           disabled={!canUpdate}
         />
         <Input
@@ -165,12 +173,14 @@ export function MemberEditForm({
           disabled={!canUpdate}
         />
       </div>
+
       <Input
         label="Alamat Domisili"
         value={address}
         onChange={(e) => setAddress(e.target.value)}
         disabled={!canUpdate}
       />
+
       <MemberNikBox
         hasNik={member.hasNik}
         maskedNik={member.maskedNik}
@@ -183,58 +193,53 @@ export function MemberEditForm({
         onNewNikChange={setNewNik}
         onClearNikChange={setClearNik}
       />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-stone-700">
-            Status Keanggotaan
-          </label>
-          <select
-            value={status}
-            disabled={!canUpdate}
-            onChange={(e) => setStatus(e.target.value as MemberStatusType)}
-            className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm disabled:bg-stone-50"
-          >
-            <option value="ACTIVE">Aktif</option>
-            <option value="INACTIVE">Nonaktif</option>
-            <option value="RESIGNED">Mengundurkan Diri</option>
-          </select>
-        </div>
-        <Input
+        <Select
+          label="Status Keanggotaan"
+          value={status}
+          disabled={!canUpdate}
+          onValueChange={(v) => setStatus(v as MemberStatusType)}
+          options={[
+            { value: "ACTIVE", label: "Aktif" },
+            { value: "INACTIVE", label: "Nonaktif" },
+            { value: "RESIGNED", label: "Mengundurkan Diri" },
+          ]}
+        />
+        <DatePicker
           label="Tanggal Bergabung"
-          type="date"
           value={joinedOn}
-          onChange={(e) => setJoinedOn(e.target.value)}
+          onChange={setJoinedOn}
           disabled={!canUpdate}
           required
         />
-        <Input
+        <DatePicker
           label="Tanggal Berhenti / Keluar"
-          type="date"
           value={leftOn}
-          onChange={(e) => setLeftOn(e.target.value)}
+          onChange={setLeftOn}
           disabled={!canUpdate}
         />
       </div>
-      <label className="flex items-center gap-2 text-xs text-stone-700">
-        <input
-          type="checkbox"
-          checked={showPublic}
-          disabled={!canUpdate}
-          onChange={(e) => setShowPublic(e.target.checked)}
-        />
-        Izinkan tampil di direktori publik nanti (<code>show_public</code>, nonaktif
-        secara bawaan sampai Fase 9)
-      </label>
+
+      <Checkbox
+        label="Izinkan tampil di direktori publik nanti (nonaktif secara bawaan)"
+        checked={showPublic}
+        disabled={!canUpdate}
+        onCheckedChange={setShowPublic}
+      />
+
       <Input
         label="Catatan Internal Sekretariat"
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         disabled={!canUpdate}
       />
+
       {canUpdate && (
-        <div className="flex justify-end">
+        <div className="flex justify-end border-t border-border pt-3">
           <Button type="submit" isLoading={saving}>
-            <Save className="h-4 w-4" /> Simpan Perubahan
+            <Save className="h-4 w-4" aria-hidden="true" />
+            Simpan Perubahan
           </Button>
         </div>
       )}
