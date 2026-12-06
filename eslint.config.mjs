@@ -112,6 +112,29 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    files: [
+      "src/modules/**/components/**/*.tsx",
+      "src/app/(admin)/**/*.tsx",
+      "src/app/(public)/**/*.tsx",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message:
+            "Dilarang memakai <select> HTML mentah; gunakan komponen <Select> dari @/components/shared.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value='file'])):not(:has(JSXAttribute[name.name='type'][value.value='hidden']))",
+          message:
+            "Dilarang memakai <input> HTML mentah (selain file/hidden); gunakan <Input> atau <DatePicker> dari @/components/shared.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

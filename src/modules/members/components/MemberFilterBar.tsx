@@ -3,6 +3,7 @@
 import React from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/shared/Button";
+import { Input } from "@/components/shared/Input";
 import { Select } from "@/components/shared/Select";
 import type { MemberPositionItem } from "../types";
 
@@ -44,16 +45,16 @@ export function MemberFilterBar({
     >
       <div className="relative md:col-span-4">
         <Search
-          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+          className="pointer-events-none absolute left-3 top-3 z-10 h-4 w-4 text-muted-foreground"
           aria-hidden="true"
         />
-        <input
+        <Input
           type="search"
           aria-label="Cari nama atau nomor anggota"
           placeholder="Cari nama atau nomor (misal: ANG-00001)..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-neutral-500 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="pl-9"
         />
       </div>
 

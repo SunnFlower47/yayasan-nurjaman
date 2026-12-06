@@ -35,9 +35,9 @@ Palet warna diturunkan secara presisi dari file logo resmi yayasan melalui sampl
 
 - **Hijau Logo (Pusat Emblem Pohon)**:
   - Nilai sampling: `#29c668` (RGB: 41, 198, 104).
-  - Skala tint/shade dihitung secara harmonis (50–950).
+  - Skala tint/shade dihitung secara harmonis (50–950) di `src/styles/tokens.css`.
   - **Peran UI**: Aksi utama (tombol primer, indikator aktif, aksen hijau kelembagaan).
-  - Untuk kepatuhan WCAG AA terhadap latar putih, token `--primary` menggunakan varian Accessible Green `#1b9b4f` (rasio kontras 4.54:1).
+  - Untuk kepatuhan WCAG AA terhadap latar putih dengan margin aman lintas seluruh ukuran tombol, token `--primary` menggunakan varian Accessible Green `#187a41` (rasio kontras **5.31 : 1**; varian aksen sekunder/hover `#15803d`).
 - **Kuning Logo (Cincin Luar)**:
   - Nilai sampling: `#ffff00` (RGB: 255, 255, 0).
   - **Peran UI**: Sebagai **aksen hemat** (badge peringatan ringan, highlight khusus, ornamen emblem kecil).
@@ -57,15 +57,15 @@ Palet warna diturunkan secara presisi dari file logo resmi yayasan melalui sampl
 - **Sukses** (`--success`): `#16a34a` (Latar: `#f0fdf4`, Border: `#bbf7d0`) → Transaksi lunas, anggota aktif, kegiatan selesai.
 - **Peringatan** (`--warning`): `#d97706` (Latar: `#fffbeb`, Border: `#fde68a`) → Draft, tertunda, jatuh tempo.
 - **Bahaya** (`--danger`): `#dc2626` (Latar: `#fef2f2`, Border: `#fecaca`) → Void, hapus, error validasi, defisit.
-- **Info** (`--info`): `#0284c7` (Latar: `#f0f9ff`, Border: `#bae6fd`) → Catatan sistem, info regulasi.
+- **Info** (`--info`): `#0369a1` (Latar: `#f0f9ff`, Border: `#bae6fd`) → Catatan sistem, info regulasi.
 
 ### 4. Matriks Kepatuhan Kontras Minimal WCAG AA
 
 | Pasangan Warna                      | Nilai Hex              | Rasio Kontras | Status Kepatuhan |
 | :---------------------------------- | :--------------------- | :------------ | :--------------- |
 | Teks Normal Utama di atas Putih     | `#1c1917` di `#ffffff` | **14.8 : 1**  | Lulus AAA        |
-| Teks Sekunder (Muted) di atas Putih | `#78716c` di `#ffffff` | **4.60 : 1**  | Lulus AA         |
-| Tombol Hijau Primer Accessible      | `#ffffff` di `#1b9b4f` | **4.54 : 1**  | Lulus AA         |
+| Teks Sekunder (Muted) di atas Putih | `#57534e` di `#ffffff` | **7.73 : 1**  | Lulus AAA        |
+| Tombol Hijau Primer Accessible      | `#ffffff` di `#187a41` | **5.31 : 1**  | Lulus AA         |
 | Teks Gelap di atas Badge Kuning     | `#1c1917` di `#ffff00` | **18.2 : 1**  | Lulus AAA        |
 | Teks Bahaya di atas Latar Bahaya    | `#991b1b` di `#fef2f2` | **8.20 : 1**  | Lulus AAA        |
 
@@ -93,7 +93,9 @@ Palet warna diturunkan secara presisi dari file logo resmi yayasan melalui sampl
    Seluruh margin, padding, dan jarak antar-elemen wajib merupakan kelipatan 4px atau 8px (0.25rem, 0.5rem, 0.75rem, 1rem, 1.5rem, 2rem, 3rem).
 2. **Struktur Tata Letak**:
    - **Website Publik**: Kontainer terpusat dengan `max-w-6xl` (1152px) atau `max-w-7xl` (1280px), padding horizontal responsif (`px-4 sm:px-6 lg:px-8`).
-   - **Admin Panel**: Struktur tata letak 3 zona: Sidebar Navigasi Kiri (tetap/collapsible), Header Atas (profil & notifikasi), dan Area Konten Kerja Dinamis dengan overflow teratur.
+   - **Admin Panel (`AdminShell`)**: Struktur tata letak responsif dengan sidebar tertutup bawaan pada mobile/tablet (`< 1024px`, dibuka lewat drawer tombol menu dan ditutup `Esc`), dapat dilipat menjadi rel ikon `w-16` dengan `Tooltip` pada desktop (`>= 1024px`, tersimpan di `localStorage`), tinggi tajuk sidebar & navbar seragam `h-16` (`64px`) sejajar `border-b`, serta penggunaan langsung aset logo resmi `/brand/logo-yayasan-nurjaman.png` (atau logo profil DB) tanpa kotak dekoratif.
+   - **Halaman Pembuatan Terpisah vs Modal Sederhana**: Formulir pembuatan entitas penuh (`/admin/pengguna/tambah`, `/admin/anggota/tambah`) wajib diletakkan pada halaman rute `/tambah` tersendiri agar lapang dan dapat ditautkan langsung. Modal `Dialog`/`ConfirmDialog` hanya dipakai untuk konfirmasi singkat, re-autentikasi 2FA (`ReauthDialog`), atau paparan kredensial sekali lihat (`TempPasswordDialog`).
+   - **Larangan Nested Interactive & Streaming 403**: Tautan bergaya tombol wajib memakai `<Link className={getButtonClasses(...)}>` (dilarang membungkus `<Button>` di dalam `<Link>`). Segmen `/admin/*` dilarang menaruh `loading.tsx` agar streaming Suspense HTTP 200 tidak menutupi status HTTP 403 dari `requirePermission(..., { httpForbidden: true })`.
 
 ---
 
@@ -199,15 +201,22 @@ Palet warna diturunkan secara presisi dari file logo resmi yayasan melalui sampl
 
 Untuk menjamin konsistensi visual dan menghindari duplikasi kode (_DRY_), komponen komposit berikut wajib digunakan di seluruh modul:
 
-| Komponen            | Berkas               | Peran & Kontrak Interface Utama                                                                                                        |
-| :------------------ | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| **`DataTable`**     | `data-table.tsx`     | Tabel administratif terstandarisasi dengan sorting, paginasi terikat URL/server, filter kolom, dan status loading/empty.               |
-| **`PageHeader`**    | `page-header.tsx`    | Blok tajuk seragam di atas halaman admin: judul halaman, breadcrumb navigasi, subjudul, dan slot tombol aksi (_action CTA_).           |
-| **`ConfirmDialog`** | `confirm-dialog.tsx` | Dialog modal konfirmasi untuk aksi berbahaya (void, hapus, tutup buku) yang secara spesifik menyebutkan nama entitas target.           |
-| **`MoneyInput`**    | `money-input.tsx`    | Input Rupiah khusus yang memformat tampilan ribuan secara instan (`Rp 1.000.000`) dan mengembalikan nilai integer murni ke form state. |
-| **`EmptyState`**    | `empty-state.tsx`    | Visual placeholder saat kueri data bernilai nol/kosong, dilengkapi ikon Lucide, teks penjelasan, dan tombol pembuatan data baru.       |
-| **`StatusBadge`**   | `status-badge.tsx`   | Lencana status semantik bertipe aman: `DRAFT` (amber), `POSTED` / `ACTIVE` (hijau), `VOID` / `INACTIVE` (merah), `INFO` (biru).        |
-| **`FormField`**     | `form-field.tsx`     | Pembungkus formulir terstandar yang mengintegrasikan label teks, indikator wajib (`*`), kontrol input, dan pesan galat Zod inline.     |
+| Komponen                                         | Berkas                                                   | Peran & Kontrak Interface Utama                                                                                                     |
+| :----------------------------------------------- | :------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **`Button` / Variants**                          | `Button.tsx`                                             | Tombol primer/sekunder/outline/bahaya/ghost dengan state loading serta helper `getButtonClasses` untuk elemen `<Link>`.             |
+| **`Input` & `Textarea`**                         | `Input.tsx`, `Textarea.tsx`                              | Input teks dan textarea terakses (`aria-invalid`, `aria-describedby`) dengan label di atas dan pesan error inline.                  |
+| **`Select` & `DropdownMenu`**                    | `Select.tsx`, `DropdownMenu.tsx`                         | Primitif Radix UI ber-keyboard navigation penuh dengan sentinel aman untuk opsi kosong.                                             |
+| **`Checkbox`, `RadioGroup`, `Switch`**           | `Checkbox.tsx`, `RadioGroup.tsx`, `Switch.tsx`           | Primitif pemilihan biner/ganda Radix UI dengan target fokus dan kontras WCAG AA.                                                    |
+| **`DataTable` & `Pagination`**                   | `DataTable.tsx`, `Pagination.tsx`                        | Tabel administratif dengan mode kepadatan `Nyaman` / `Padat`, sorting keyboard, status loading skeleton, empty state, dan paginasi. |
+| **`PageHeader` & `Breadcrumb`**                  | `PageHeader.tsx`, `Breadcrumb.tsx`                       | Tajuk halaman konsisten dilengkapi breadcrumb hierarki, ikon Lucide, deskripsi, dan slot tombol aksi (`actions`).                   |
+| **`Dialog` & `ConfirmDialog`**                   | `Dialog.tsx`, `ConfirmDialog.tsx`                        | Modal Radix UI dengan focus trap + `Esc`; `ConfirmDialog` wajib menyebut nama target entitas untuk aksi destruktif/void.            |
+| **`Tabs` & `TabPanel`**                          | `Tabs.tsx`                                               | Navigasi antar-panel berbasis Radix Tabs dengan dukungan `ArrowLeft`/`ArrowRight`.                                                  |
+| **`ToastProvider` / `useToast`**                 | `Toast.tsx`                                              | Notifikasi melayang non-blokir berbasis Radix Toast yang terpasang global di `AdminShell`.                                          |
+| **`StatusBadge` & `Alert`**                      | `StatusBadge.tsx`, `Alert.tsx`                           | Lencana status & kotak pesan semantik (`primary`, `success`, `warning`, `danger`, `info`, `accent`) dengan kontras tinggi.          |
+| **`MoneyInput` & `DatePicker`**                  | `MoneyInput.tsx`, `DatePicker.tsx`                       | Input nominal Rupiah `BigInt` (`tabular-nums`, tanpa float) dan pemilih tanggal berformat lokal Indonesia.                          |
+| **`EmptyState`, `Skeleton`, `SummaryCard`**      | `EmptyState.tsx`, `Skeleton.tsx`, `SummaryCard.tsx`      | Placeholder daftar kosong (mendukung `LottieAsset`), kerangka muat, dan kartu ringkasan angka operasional.                          |
+| **`ImageUploader`, `Tooltip`, `StatusPageCard`** | `ImageUploader.tsx`, `Tooltip.tsx`, `StatusPageCard.tsx` | Unggah berkas gambar aman, tooltip Radix, dan halaman status kelembagaan (403/404/500).                                             |
+| **`LottieAsset` & `SocialIcon`**                 | `LottieAsset.tsx`, `SocialIcon.tsx`                      | Pemutar animasi JSON Lottie aman-CSP (`lottie_light`, patuh `prefers-reduced-motion`) dan pemetaan ikon sosial `public/icon/`.      |
 
 ---
 
