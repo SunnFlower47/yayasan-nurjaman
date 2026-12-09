@@ -80,6 +80,7 @@ export {
   searchMemberByNikAction,
   revealMemberNikAction,
 } from "./actions/member-nik.action";
+export { checkExportNikReauthAction } from "./actions/member-csv.action";
 
 export { MemberTableView } from "./components/MemberTableView";
 export { CreateMemberPageView } from "./components/CreateMemberPageView";

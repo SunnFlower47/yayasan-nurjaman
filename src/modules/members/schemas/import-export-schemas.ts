@@ -70,6 +70,7 @@ export const exportMembersQuerySchema = z.object({
   positionId: z.string().trim().max(36).optional(),
   ktaStatus: z.enum(["ALL", "NOT_ISSUED", "ISSUED"]).optional().default("ALL"),
   includeNik: z.enum(["true", "false"]).optional().default("false"),
+  fileFormat: z.enum(["csv", "xlsx", "pdf", "docx"]).optional().default("csv"),
 });
 
 export type ValidatedCsvImportRow = z.infer<typeof csvImportRowSchema>;

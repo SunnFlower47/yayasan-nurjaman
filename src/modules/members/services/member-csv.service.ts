@@ -98,11 +98,12 @@ export class MemberCsvService {
     return result;
   }
 
-  async exportMembersCsv(params: {
+  async exportMembersDataset(params: {
     query: MemberListQuery;
     includeNik: boolean;
+    formatLabel?: "csv" | "xlsx" | "pdf" | "docx" | undefined;
     actor: MemberActorContext;
-  }): Promise<string> {
+  }): Promise<{ headers: string[]; rows: string[][] }> {
     const rows = await memberReadRepository.findAllForExport(params.query);
     const headers = [
       "member_no",
@@ -123,7 +124,7 @@ export class MemberCsvService {
       "active_positions",
     ];
 
-    const csvRows = rows.map((row) => {
+    const dataRows = rows.map((row) => {
       let nikCell = "";
       if (row.nikEnc) {
         const plainNik = decryptNik(row.nikEnc, row.id);
@@ -149,6 +150,7 @@ export class MemberCsvService {
       ];
     });
 
+    const formatTag = params.formatLabel ?? "csv";
     await Promise.all([
       writeAudit({
         actorUserId: params.actor.actorUserId,
@@ -157,6 +159,7 @@ export class MemberCsvService {
         entityId: "members-export",
         after: {
           rowCount: rows.length,
+          format: formatTag,
           includeNik: params.includeNik,
           statusFilter: params.query.status ?? "ALL",
           ktaFilter: params.query.ktaStatus ?? "ALL",
@@ -171,14 +174,26 @@ export class MemberCsvService {
         userAgent: params.actor.userAgent,
         details: {
           module: "members",
-          format: "csv",
+          format: formatTag,
           rowCount: rows.length,
           includeNik: params.includeNik,
         },
       }),
     ]);
 
-    return buildCsvString(headers, csvRows);
+    return { headers, rows: dataRows };
+  }
+
+  async exportMembersCsv(params: {
+    query: MemberListQuery;
+    includeNik: boolean;
+    actor: MemberActorContext;
+  }): Promise<string> {
+    const dataset = await this.exportMembersDataset({
+      ...params,
+      formatLabel: "csv",
+    });
+    return buildCsvString(dataset.headers, dataset.rows);
   }
 }
 

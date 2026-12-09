@@ -103,6 +103,10 @@ export { transactionService } from "./services/transaction.service";
 export { restrictedFundService } from "./services/restricted-fund.service";
 export { inKindService } from "./services/in-kind.service";
 export { budgetService } from "./services/budget.service";
+export {
+  financeExportService,
+  type FinanceExportDataset,
+} from "./services/finance-export.service";
 
 export {
   upsertPartyAction,

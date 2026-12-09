@@ -6,6 +6,7 @@ import { ArrowLeft, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button, getButtonClasses } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { LoadingActionDialog } from "@/components/shared/LoadingActionDialog";
 import {
   ReauthDialog,
   type ReauthenticateHandler,
@@ -19,24 +20,28 @@ import { MemberImportPreview } from "./MemberImportPreview";
 
 interface MemberImportViewProps {
   onReauthenticate: ReauthenticateHandler;
+  hideHeader?: boolean | undefined;
 }
 
-export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
+export function MemberImportView({
+  onReauthenticate,
+  hideHeader,
+}: MemberImportViewProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<CsvImportPreviewResult | null>(null);
   const [result, setResult] = useState<ExecutedImportResult | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyMode, setBusyMode] = useState<"preview" | "confirm" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingRetry, setPendingRetry] = useState<(() => Promise<void>) | null>(null);
 
   async function runPreview(file: File) {
-    setBusy(true);
+    setBusyMode("preview");
     setError(null);
     setResult(null);
     const fd = new FormData();
     fd.set("file", file);
     const res = await previewMemberCsvAction(fd);
-    setBusy(false);
+    setBusyMode(null);
     if (res.requiresReauth) {
       setPendingRetry(() => () => runPreview(file));
       return;
@@ -51,12 +56,12 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
 
   async function runConfirm() {
     if (!selectedFile) return;
-    setBusy(true);
+    setBusyMode("confirm");
     setError(null);
     const fd = new FormData();
     fd.set("file", selectedFile);
     const res = await confirmMemberCsvAction(fd);
-    setBusy(false);
+    setBusyMode(null);
     if (res.requiresReauth) {
       setPendingRetry(() => () => runConfirm());
       return;
@@ -69,40 +74,44 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
     setPreview(null);
   }
 
+  const busy = busyMode !== null;
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        breadcrumb={[
-          { label: "Ringkasan", href: "/admin" },
-          { label: "Data Anggota", href: "/admin/anggota" },
-          { label: "Impor CSV" },
-        ]}
-        title="Impor Data Anggota (CSV)"
-        description="Unggah CSV sesuai templat resmi. Nomor anggota diterbitkan berurutan otomatis dan NIK langsung dienkripsi."
-        icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />}
-        actions={
-          <>
-            <Link
-              href="/admin/anggota"
-              className={getButtonClasses({ variant: "outline", size: "sm" })}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Kembali ke Daftar
-            </Link>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                window.location.assign("/admin/anggota/ekspor?format=template")
-              }
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Unduh Templat CSV
-            </Button>
-          </>
-        }
-      />
+      {!hideHeader && (
+        <PageHeader
+          breadcrumb={[
+            { label: "Ringkasan", href: "/admin" },
+            { label: "Data Anggota", href: "/admin/anggota" },
+            { label: "Impor CSV" },
+          ]}
+          title="Impor Data Anggota (CSV)"
+          description="Unggah CSV sesuai templat resmi. Nomor anggota diterbitkan berurutan otomatis dan NIK langsung dienkripsi."
+          icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />}
+          actions={
+            <>
+              <Link
+                href="/admin/anggota"
+                className={getButtonClasses({ variant: "outline", size: "sm" })}
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Kembali ke Daftar
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  window.location.assign("/admin/anggota/ekspor?format=template")
+                }
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Unduh Templat CSV
+              </Button>
+            </>
+          }
+        />
+      )}
 
       {error && <Alert variant="danger">{error}</Alert>}
       {result && (
@@ -114,11 +123,26 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
       )}
 
       <div className="space-y-3 rounded-lg border border-border bg-card p-5">
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Kolom wajib: <code>full_name</code> dan <code>joined_on</code> (YYYY-MM-DD).
-          Maksimal 5 MB dan 5.000 baris data per impor. Baris ber-NIK duplikat tidak akan
-          menimpa data aktif.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Kolom wajib: <code>full_name</code> dan <code>joined_on</code> (YYYY-MM-DD).
+            Maksimal 5 MB dan 5.000 baris data per impor. Baris ber-NIK duplikat tidak
+            akan menimpa data aktif.
+          </p>
+          {hideHeader && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                window.location.assign("/admin/anggota/ekspor?format=template")
+              }
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Unduh Templat CSV
+            </Button>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="file"
@@ -154,6 +178,16 @@ export function MemberImportView({ onReauthenticate }: MemberImportViewProps) {
           onConfirm={() => void runConfirm()}
         />
       )}
+
+      <LoadingActionDialog
+        open={busy}
+        title={
+          busyMode === "confirm"
+            ? "Mengimpor Data Anggota..."
+            : "Memvalidasi Berkas CSV..."
+        }
+        description="Sistem sedang memeriksa baris, mengenkripsi NIK, dan menyiapkan pratinjau. Mohon tidak menutup halaman ini."
+      />
 
       <ReauthDialog
         open={Boolean(pendingRetry)}
