@@ -4,12 +4,14 @@ import React, { useId } from "react";
 import { cn } from "@/lib/class-names";
 
 export interface MoneyInputProps {
-  value: bigint | null;
-  onValueChange: (next: bigint | null) => void;
+  value: bigint | string | null;
+  onValueChange?: ((next: bigint | null) => void) | undefined;
+  onChange?: ((digits: string) => void) | undefined;
   label?: string | undefined;
   error?: string | undefined;
   helperText?: string | undefined;
   placeholder?: string | undefined;
+  ariaLabel?: string | undefined;
   required?: boolean | undefined;
   disabled?: boolean | undefined;
   id?: string | undefined;
@@ -34,13 +36,34 @@ export function formatBigIntThousands(val: bigint | null): string {
   return ID_INTEGER_FMT.format(val);
 }
 
+function formatMoneyValue(value: bigint | string | null): string {
+  if (value === null || value === "") return "";
+  if (typeof value === "bigint") return ID_INTEGER_FMT.format(value);
+  const digits = value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  return digits ? ID_INTEGER_FMT.format(BigInt(digits)) : "";
+}
+
+function renderMoneyFeedback(error: string | undefined, helperText: string | undefined) {
+  if (error) {
+    return (
+      <p role="alert" className="text-xs font-medium text-red-700">
+        {error}
+      </p>
+    );
+  }
+  if (helperText) return <p className="text-xs text-muted-foreground">{helperText}</p>;
+  return null;
+}
+
 export function MoneyInput({
   value,
   onValueChange,
+  onChange,
   label,
   error,
   helperText = "Nilai bulat Rupiah tanpa koma desimal.",
   placeholder = "0",
+  ariaLabel,
   required,
   disabled,
   id: customId,
@@ -48,6 +71,12 @@ export function MoneyInput({
 }: MoneyInputProps) {
   const generatedId = useId();
   const id = customId || generatedId;
+
+  function handleChange(raw: string) {
+    const digits = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    onChange?.(digits);
+    onValueChange?.(digits ? BigInt(digits) : null);
+  }
 
   return (
     <div className="w-full space-y-1.5">
@@ -70,8 +99,9 @@ export function MoneyInput({
           name={name}
           type="text"
           inputMode="numeric"
-          value={formatBigIntThousands(value)}
-          onChange={(e) => onValueChange(parseRupiahToBigInt(e.target.value))}
+          aria-label={ariaLabel || label}
+          value={formatMoneyValue(value)}
+          onChange={(e) => handleChange(e.target.value)}
           placeholder={placeholder}
           required={required}
           disabled={disabled}
@@ -84,13 +114,7 @@ export function MoneyInput({
           )}
         />
       </div>
-      {error ? (
-        <p role="alert" className="text-xs font-medium text-red-700">
-          {error}
-        </p>
-      ) : helperText ? (
-        <p className="text-xs text-muted-foreground">{helperText}</p>
-      ) : null}
+      {renderMoneyFeedback(error, helperText)}
     </div>
   );
 }

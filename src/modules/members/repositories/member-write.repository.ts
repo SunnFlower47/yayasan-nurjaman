@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { ValidationError } from "@/lib/errors";
-import type { PrismaClient } from "@prisma/client";
+import { ConflictError, ValidationError } from "@/lib/errors";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { parseIsoDateOnly } from "../lib/member-helpers";
 import {
   DuplicateNikError,
@@ -30,6 +30,35 @@ export interface MemberCreatePayload {
   joinedOn: string;
   showPublic: boolean;
   notes: string | null;
+  positionId?: string | null | undefined;
+  decreeRef?: string | null | undefined;
+  ktaNo?: string | null | undefined;
+}
+
+async function prepareCreateRelations(
+  tx: Prisma.TransactionClient,
+  params: { ktaNo?: string | null | undefined; positionId?: string | null | undefined }
+): Promise<string | null> {
+  const ktaNo = params.ktaNo?.trim() ? params.ktaNo.trim() : null;
+  if (ktaNo) {
+    const dupKta = await tx.member.findFirst({
+      where: { ktaNo, deletedAt: null },
+      select: { id: true },
+    });
+    if (dupKta) {
+      throw new ConflictError("Nomor KTA sudah digunakan oleh anggota aktif lain.");
+    }
+  }
+  if (params.positionId) {
+    const pos = await tx.memberPosition.findUnique({
+      where: { id: params.positionId },
+      select: { id: true, isActive: true },
+    });
+    if (!pos || !pos.isActive) {
+      throw new ValidationError("Jabatan yang dipilih tidak ditemukan atau tidak aktif.");
+    }
+  }
+  return ktaNo;
 }
 
 export interface MemberUpdatePayload extends MemberCreatePayload {
@@ -45,11 +74,12 @@ export class MemberWriteRepository {
 
   async createMember(
     params: MemberCreatePayload
-  ): Promise<{ id: string; memberNo: string }> {
+  ): Promise<{ id: string; memberNo: string; ktaNo: string | null }> {
     const memberId = randomUUID();
     const nikFields = params.nik
       ? resolveNikColumns(memberId, params.nik, "SET")
       : { nikEnc: null, nikBlindIndex: null };
+    const joinedDate = parseIsoDateOnly(params.joinedOn);
 
     try {
       return await this.client.$transaction(
@@ -62,6 +92,7 @@ export class MemberWriteRepository {
             if (dup) throw new DuplicateNikError();
           }
 
+          const ktaNo = await prepareCreateRelations(tx, params);
           const memberNo = await allocateGaplessMemberNo(tx);
           await tx.member.create({
             data: {
@@ -76,12 +107,28 @@ export class MemberWriteRepository {
               address: params.address,
               phone: params.phone,
               email: params.email,
-              joinedOn: parseIsoDateOnly(params.joinedOn),
+              joinedOn: joinedDate,
+              ktaNo,
+              ktaStatus: ktaNo ? "ISSUED" : "NOT_ISSUED",
+              ktaIssuedOn: ktaNo ? joinedDate : null,
               showPublic: params.showPublic,
               notes: params.notes,
             },
           });
-          return { id: memberId, memberNo };
+
+          if (params.positionId) {
+            await tx.memberPositionHistory.create({
+              data: {
+                memberId,
+                positionId: params.positionId,
+                startDate: joinedDate,
+                decreeRef: params.decreeRef ?? null,
+                notes: "Jabatan awal saat pendaftaran anggota",
+              },
+            });
+          }
+
+          return { id: memberId, memberNo, ktaNo };
         },
         { maxWait: 10000, timeout: 10000 }
       );

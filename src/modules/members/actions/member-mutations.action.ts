@@ -15,7 +15,7 @@ import type { MemberMutationResult } from "../types";
 
 export async function createMemberAction(
   input: CreateMemberInput
-): Promise<MemberMutationResult<{ id: string; memberNo: string }>> {
+): Promise<MemberMutationResult<{ id: string; memberNo: string; ktaNo: string | null }>> {
   const guard = await guardMemberAction(await headers(), "members.create");
   if (!guard.ok) return { success: false, error: guard.error };
 

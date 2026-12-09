@@ -94,3 +94,31 @@ export async function syncMemberNumberSequence(prisma: PrismaClient): Promise<vo
     console.log("   [BARU] Sekuens nomor anggota (ANG-00001) diinisialisasi.");
   }
 }
+
+export async function syncKtaFormatSetting(
+  prisma: PrismaClient,
+  adminUserId: string
+): Promise<void> {
+  const existing = await prisma.appSetting.findUnique({
+    where: { key: "kta_number_format" },
+    select: { id: true },
+  });
+  if (!existing) {
+    await prisma.appSetting.create({
+      data: {
+        key: "kta_number_format",
+        value: {
+          template: "{PREFIX}{YYYY}-{SEQ}",
+          prefix: "KTA-",
+          padLength: 5,
+          resetYearly: true,
+        },
+        description: "Format penomoran KTA otomatis saat nomor KTA dikosongkan",
+        updatedBy: adminUserId,
+      },
+    });
+    console.log(
+      "   [BARU] Pengaturan format nomor KTA default ({PREFIX}{YYYY}-{SEQ}) diinisialisasi."
+    );
+  }
+}

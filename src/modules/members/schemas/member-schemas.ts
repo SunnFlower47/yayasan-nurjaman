@@ -33,6 +33,26 @@ const optionalNikStr = z
     "NIK opsional wajib tepat 16 digit angka."
   );
 
+const optionalKtaNoStr = z
+  .string()
+  .trim()
+  .max(40, "Nomor KTA maksimal 40 karakter.")
+  .nullable()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null));
+
+const optionalUuidStr = z
+  .string()
+  .trim()
+  .max(36)
+  .nullable()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine(
+    (v) => v === null || z.string().uuid().safeParse(v).success,
+    "Pilihan jabatan tidak valid."
+  );
+
 export const memberQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: z.enum(["ALL", "ACTIVE", "INACTIVE", "RESIGNED"]).optional().default("ALL"),
@@ -42,7 +62,7 @@ export const memberQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(5).max(50).optional().default(15),
 });
 
-export const createMemberSchema = z.object({
+const memberProfileBaseSchema = z.object({
   fullName: z.string().trim().min(2, "Nama lengkap minimal 2 karakter.").max(150),
   gender: z.enum(["L", "P"]).nullable().optional(),
   birthPlace: optionalText(120),
@@ -65,7 +85,13 @@ export const createMemberSchema = z.object({
   notes: optionalText(1000),
 });
 
-export const updateMemberSchema = createMemberSchema
+export const createMemberSchema = memberProfileBaseSchema.extend({
+  positionId: optionalUuidStr,
+  decreeRef: optionalText(120),
+  ktaNo: optionalKtaNoStr,
+});
+
+export const updateMemberSchema = memberProfileBaseSchema
   .extend({
     memberId: z.string().uuid("ID anggota tidak valid.").max(36),
     version: z.number().int().min(1).max(1_000_000),

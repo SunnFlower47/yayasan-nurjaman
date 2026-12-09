@@ -128,15 +128,26 @@ export async function cleanupE2eUsersByUsernames(usernames: string[]): Promise<v
   const ids = users.map((u) => u.id);
   if (ids.length === 0) return;
 
-  await prisma.auditLog.deleteMany({
-    where: { OR: [{ actorUserId: { in: ids } }, { entityId: { in: ids } }] },
-  });
-  await prisma.securityEvent.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.session.deleteMany({ where: { userId: { in: ids } } });
   await prisma.userRole.deleteMany({
     where: { OR: [{ userId: { in: ids } }, { assignedBy: { in: ids } }] },
   });
   await prisma.twoFactorRecoveryCode.deleteMany({ where: { userId: { in: ids } } });
   await prisma.twoFactorSecret.deleteMany({ where: { userId: { in: ids } } });
-  await prisma.session.deleteMany({ where: { userId: { in: ids } } });
-  await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  await prisma.auditLog.deleteMany({
+    where: { OR: [{ actorUserId: { in: ids } }, { entityId: { in: ids } }] },
+  });
+  await prisma.securityEvent.deleteMany({ where: { userId: { in: ids } } });
+
+  try {
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  } catch {
+    // Antisipasi penulisan securityEvent/auditLog dari request SSR yang baru selesai
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await prisma.auditLog.deleteMany({
+      where: { OR: [{ actorUserId: { in: ids } }, { entityId: { in: ids } }] },
+    });
+    await prisma.securityEvent.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  }
 }

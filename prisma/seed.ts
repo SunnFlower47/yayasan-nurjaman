@@ -7,7 +7,12 @@ import {
   syncDefaultMissions,
   syncDefaultSocialLinks,
 } from "./seeds/profile-seed";
-import { syncMemberNumberSequence, syncMemberPositions } from "./seeds/members-seed";
+import {
+  syncKtaFormatSetting,
+  syncMemberNumberSequence,
+  syncMemberPositions,
+} from "./seeds/members-seed";
+import { syncFinanceDraftSeeds } from "./seeds/finance-seed";
 
 function getMigratorDatabaseUrl(): string {
   const envUrl = process.env["DATABASE_URL"] || "";
@@ -48,6 +53,8 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "settings.view",
       "audit.view",
       "members.view",
+      "coa.view",
+      "finance.view",
     ],
   },
   {
@@ -65,6 +72,16 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "media.upload",
       "audit.view",
       "members.view",
+      "coa.view",
+      "finance.view",
+      "journal.post",
+      "journal.void",
+      "period.close",
+      "period.reopen",
+      "finance.approve",
+      "finance.manage_policies",
+      "finance.release_funds",
+      "finance.manage_budgets",
     ],
   },
   {
@@ -101,6 +118,18 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "settings.view",
       "audit.view",
       "members.view",
+      "coa.view",
+      "coa.manage",
+      "finance.view",
+      "journal.create",
+      "journal.post",
+      "period.close",
+      "finance.create",
+      "finance.manage_parties",
+      "finance.manage_categories",
+      "finance.manage_funds",
+      "finance.manage_in_kind",
+      "finance.manage_budgets",
     ],
   },
   {
@@ -113,6 +142,8 @@ const SYSTEM_ROLES: SystemRoleDef[] = [
       "settings.view",
       "audit.view",
       "members.view",
+      "coa.view",
+      "finance.view",
     ],
   },
   {
@@ -271,6 +302,8 @@ async function main() {
     await syncFoundationProfile(prisma, adminUserId);
     await syncDefaultMissions(prisma);
     await syncDefaultSocialLinks(prisma);
+    await syncFinanceDraftSeeds(prisma, adminUserId);
+    await syncKtaFormatSetting(prisma, adminUserId);
   }
   await syncMemberPositions(prisma);
   await syncMemberNumberSequence(prisma);

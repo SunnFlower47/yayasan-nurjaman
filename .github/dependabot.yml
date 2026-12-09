@@ -8,6 +8,12 @@ updates:
       time: "03:00"
       timezone: "Asia/Jakarta"
     open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "dependencies"
       - "security"
@@ -23,5 +29,6 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    open-pull-requests-limit: 5
     labels:
       - "ci"

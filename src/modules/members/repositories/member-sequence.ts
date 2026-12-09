@@ -1,6 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { computeNikBlindIndex, encryptNik } from "@/lib/crypto";
 import { ConflictError } from "@/lib/errors";
+import {
+  KTA_NUMBER_FORMAT_KEY,
+  formatKtaNumber,
+  parseKtaFormatJson,
+} from "@/modules/settings";
 
 export class OptimisticMemberConcurrencyError extends ConflictError {
   constructor() {
@@ -69,6 +74,65 @@ export async function allocateGaplessMemberNo(
   return formatted;
 }
 
+export async function allocateGaplessKtaNo(
+  tx: Prisma.TransactionClient,
+  issueDate: Date
+): Promise<string> {
+  const settingRow = await tx.appSetting.findUnique({
+    where: { key: KTA_NUMBER_FORMAT_KEY },
+    select: { value: true },
+  });
+  const config = parseKtaFormatJson(settingRow?.value);
+  const seqYear = config.resetYearly ? issueDate.getUTCFullYear() : null;
+
+  let rows = await tx.$queryRaw<SequenceRow[]>`
+    SELECT id, prefix, next_value, pad_length
+    FROM number_sequences
+    WHERE scope = 'KTA'::sequence_scope AND year IS NOT DISTINCT FROM ${seqYear}::integer
+    FOR UPDATE
+  `;
+
+  if (rows.length === 0) {
+    await tx.$executeRaw`
+      INSERT INTO number_sequences (scope, year, prefix, next_value, pad_length)
+      VALUES ('KTA'::sequence_scope, ${seqYear}::integer, ${config.prefix}, 1, ${config.padLength})
+      ON CONFLICT DO NOTHING
+    `;
+    rows = await tx.$queryRaw<SequenceRow[]>`
+      SELECT id, prefix, next_value, pad_length
+      FROM number_sequences
+      WHERE scope = 'KTA'::sequence_scope AND year IS NOT DISTINCT FROM ${seqYear}::integer
+      FOR UPDATE
+    `;
+  }
+
+  const seq = rows[0];
+  if (!seq) throw new Error("Gagal mengunci sekuens nomor KTA.");
+
+  let nextVal = BigInt(seq.next_value);
+  let candidate = formatKtaNumber(config, nextVal, issueDate);
+  while (
+    await tx.member.findFirst({
+      where: { ktaNo: candidate, deletedAt: null },
+      select: { id: true },
+    })
+  ) {
+    nextVal += BigInt(1);
+    candidate = formatKtaNumber(config, nextVal, issueDate);
+  }
+
+  await tx.numberSequence.update({
+    where: { id: seq.id },
+    data: {
+      nextValue: nextVal + BigInt(1),
+      prefix: config.prefix,
+      padLength: config.padLength,
+    },
+  });
+
+  return candidate;
+}
+
 export function resolveNikColumns(
   memberId: string,
   nik: string | null,
@@ -87,17 +151,16 @@ export function resolveNikColumns(
 
 export function rethrowMemberWriteError(err: unknown): never {
   if (!err || typeof err !== "object") throw err;
-  const errObj = err as { code?: string; message?: string };
-  const code = errObj.code ?? "";
-  const msg = errObj.message ?? "";
+  const errObj = err as { code?: string; message?: string; meta?: unknown };
+  const targetStr = `${errObj.message ?? ""} ${errObj.meta ? JSON.stringify(errObj.meta) : ""}`;
 
-  if (code === "P2002") {
-    if (msg.includes("nik_blind_index")) throw new DuplicateNikError();
-    if (msg.includes("kta_no")) {
+  if (errObj.code === "P2002") {
+    if (targetStr.includes("nik_blind_index")) throw new DuplicateNikError();
+    if (targetStr.includes("kta_no")) {
       throw new ConflictError("Nomor KTA sudah digunakan oleh anggota aktif lain.");
     }
   }
-  if (msg.includes("23P01") || msg.includes("no_overlap")) {
+  if (targetStr.includes("23P01") || targetStr.includes("no_overlap")) {
     throw new OverlappingPositionError();
   }
   throw err;

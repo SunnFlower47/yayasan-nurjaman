@@ -28,6 +28,9 @@ export interface MemberCreateInputDto {
   joinedOn: string;
   showPublic?: boolean | undefined;
   notes?: string | null | undefined;
+  positionId?: string | null | undefined;
+  decreeRef?: string | null | undefined;
+  ktaNo?: string | null | undefined;
 }
 
 export interface MemberUpdateInputDto extends MemberCreateInputDto {
@@ -36,6 +39,17 @@ export interface MemberUpdateInputDto extends MemberCreateInputDto {
   nikMode?: "KEEP" | "SET" | "CLEAR" | undefined;
   status: "ACTIVE" | "INACTIVE" | "RESIGNED";
   leftOn?: string | null | undefined;
+}
+
+function toCreateExtraFields(input: MemberCreateInputDto) {
+  return {
+    joinedOn: input.joinedOn,
+    showPublic: input.showPublic ?? false,
+    notes: input.notes ?? null,
+    positionId: input.positionId ?? null,
+    decreeRef: input.decreeRef ?? null,
+    ktaNo: input.ktaNo ?? null,
+  };
 }
 
 function toCreatePayload(input: MemberCreateInputDto): MemberCreatePayload {
@@ -48,9 +62,7 @@ function toCreatePayload(input: MemberCreateInputDto): MemberCreatePayload {
     address: input.address ?? null,
     phone: input.phone ?? null,
     email: input.email ?? null,
-    joinedOn: input.joinedOn,
-    showPublic: input.showPublic ?? false,
-    notes: input.notes ?? null,
+    ...toCreateExtraFields(input),
   };
 }
 
@@ -117,7 +129,7 @@ export class MemberService {
   async createMember(
     input: MemberCreateInputDto,
     actor: MemberActorContext
-  ): Promise<{ id: string; memberNo: string }> {
+  ): Promise<{ id: string; memberNo: string; ktaNo: string | null }> {
     const payload = toCreatePayload(input);
     const created = await memberWriteRepository.createMember(payload);
 
@@ -130,6 +142,8 @@ export class MemberService {
         memberNo: created.memberNo,
         fullName: payload.fullName,
         hasNik: Boolean(payload.nik),
+        positionId: payload.positionId ?? null,
+        ktaNo: created.ktaNo,
         showPublic: payload.showPublic,
         joinedOn: payload.joinedOn,
       },

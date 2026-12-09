@@ -26,6 +26,18 @@ interface MemberKtaCardProps {
   onUpdated: () => void;
 }
 
+function formatKtaFeedback(res: {
+  success: boolean;
+  data?: { ktaNo: string | null } | undefined;
+  error?: string | undefined;
+}): { ok: boolean; msg: string } {
+  if (!res.success) {
+    return { ok: false, msg: res.error ?? "Gagal memperbarui status KTA." };
+  }
+  const suffix = res.data?.ktaNo ? ` (${res.data.ktaNo})` : "";
+  return { ok: true, msg: `Data status KTA berhasil diperbarui${suffix}.` };
+}
+
 export function MemberKtaCard(props: MemberKtaCardProps) {
   const [status, setStatus] = useState<KtaStatusType>(props.ktaStatus);
   const [noValue, setNoValue] = useState(props.ktaNo ?? "");
@@ -44,12 +56,11 @@ export function MemberKtaCard(props: MemberKtaCardProps) {
       ktaIssuedOn: targetDate.trim() || null,
     });
     setBusy(false);
-    setFeedback({
-      ok: res.success,
-      msg: res.success
-        ? "Data status KTA berhasil diperbarui."
-        : (res.error ?? "Gagal memperbarui status KTA."),
-    });
+    if (res.success && res.data) {
+      setNoValue(res.data.ktaNo ?? "");
+      if (res.data.ktaIssuedOn) setIssuedOn(res.data.ktaIssuedOn);
+    }
+    setFeedback(formatKtaFeedback(res));
     if (res.success) props.onUpdated();
   }
 

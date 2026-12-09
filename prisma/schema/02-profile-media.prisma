@@ -34,8 +34,9 @@ model MediaAsset {
   logoProfiles    FoundationProfile[] @relation("ProfileLogo")
   faviconProfiles FoundationProfile[] @relation("ProfileFavicon")
   heroProfiles    FoundationProfile[] @relation("ProfileHero")
-  memberPhotos    Member[]            @relation("MemberPhoto")
-  memberKtaPhotos Member[]            @relation("MemberKtaPhoto")
+  memberPhotos           Member[]                @relation("MemberPhoto")
+  memberKtaPhotos        Member[]                @relation("MemberKtaPhoto")
+  transactionAttachments TransactionAttachment[]
 
   @@index([sha256])
   @@index([uploadedBy])
@@ -106,6 +107,7 @@ enum SequenceScope {
   JOURNAL
   TRANSACTION
   MEMBER
+  KTA
   WHT_SLIP
 
   @@map("sequence_scope")
@@ -123,4 +125,19 @@ model NumberSequence {
 
   @@index([scope, year])
   @@map("number_sequences")
+}
+
+model AppSetting {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique @db.Text
+  value       Json     @db.JsonB
+  description String?  @db.Text
+  updatedBy   String   @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updater User @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([updatedBy])
+  @@map("app_settings")
 }

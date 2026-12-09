@@ -74,15 +74,15 @@ _(Hasil: 12 tabel Modul 1 identitas dan akses 100% SAMA persis dengan draf resmi
 
 ### Modul 2 — Pengaturan, Profil, dan Media (7 tabel)
 
-| Tabel                     | Di Draf | Di DATABASE-SCHEMA.md | Status   | Catatan                                            |
-| :------------------------ | :------ | :-------------------- | :------- | :------------------------------------------------- |
-| `media_assets`            | ✓       | ✓                     | **Sama** |                                                    |
-| `foundation_profile`      | ✓       | ✓                     | **Sama** | Termasuk `letterhead_note` (ada di draf baris 207) |
-| `foundation_missions`     | ✓       | ✓                     | **Sama** |                                                    |
-| `foundation_social_links` | ✓       | ✓                     | **Sama** |                                                    |
-| `app_settings`            | ✓       | ✓                     | **Sama** |                                                    |
-| `report_signatories`      | ✓       | ✓                     | **Sama** |                                                    |
-| `number_sequences`        | ✓       | ✓                     | **Sama** |                                                    |
+| Tabel                     | Di Draf | Di DATABASE-SCHEMA.md | Status   | Catatan                                                                             |
+| :------------------------ | :------ | :-------------------- | :------- | :---------------------------------------------------------------------------------- |
+| `media_assets`            | ✓       | ✓                     | **Sama** |                                                                                     |
+| `foundation_profile`      | ✓       | ✓                     | **Sama** | Termasuk `letterhead_note` (ada di draf baris 207)                                  |
+| `foundation_missions`     | ✓       | ✓                     | **Sama** |                                                                                     |
+| `foundation_social_links` | ✓       | ✓                     | **Sama** |                                                                                     |
+| `app_settings`            | ✓       | ✓                     | **Sama** |                                                                                     |
+| `report_signatories`      | ✓       | ✓                     | **Sama** |                                                                                     |
+| `number_sequences`        | ✓       | ✓                     | **Sama** | Enum `sequence_scope` ditambah nilai `KTA` untuk penomoran otomatis KTA tanpa celah |
 
 **Tabel tidak ada di draf** (dipindah ke Usulan Tambahan di file modul):
 

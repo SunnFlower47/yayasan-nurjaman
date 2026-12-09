@@ -41,7 +41,8 @@ export function KtaFormSection(p: {
           disabled={!p.canManageKta || p.busy}
           value={p.noValue}
           onChange={(e) => p.onNo(e.target.value)}
-          placeholder="Misal: KTA-YNBP-001"
+          placeholder="Kosongkan untuk nomor otomatis"
+          helperText="Kosongkan untuk mengisi otomatis sesuai format di Pengaturan saat terbit."
         />
         <DatePicker
           label="Tanggal Terbit"

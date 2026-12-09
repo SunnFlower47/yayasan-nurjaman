@@ -6,6 +6,8 @@
  * Seluruh otorisasi server-side mengevaluasi katalog izin ini.
  */
 
+import { FINANCE_PERMISSIONS } from "./permissions-finance";
+
 export interface SystemPermissionDef {
   code: string;
   module: string;
@@ -13,7 +15,7 @@ export interface SystemPermissionDef {
   description: string;
 }
 
-export const SYSTEM_PERMISSIONS: readonly SystemPermissionDef[] = [
+export const SYSTEM_PERMISSIONS = [
   // Modul Autentikasi & Sesi
   {
     code: "auth.login",
@@ -205,6 +207,7 @@ export const SYSTEM_PERMISSIONS: readonly SystemPermissionDef[] = [
     action: "kta_manage",
     description: "Mengelola penerbitan nomor, status, dan scan KTA anggota",
   },
+  ...FINANCE_PERMISSIONS,
 ] as const;
 
 export type SystemPermissionCode = (typeof SYSTEM_PERMISSIONS)[number]["code"];

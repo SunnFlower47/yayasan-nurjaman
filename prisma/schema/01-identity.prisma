@@ -51,6 +51,19 @@ model User {
   securityEvents         SecurityEvent[]
   uploadedMedia          MediaAsset[]
   updatedProfiles        FoundationProfile[]
+  updatedSettings        AppSetting[]
+  closedFiscalYears      FiscalYear[]
+  closedPeriods          AccountingPeriod[]
+  periodStatusLogs       PeriodStatusLog[]
+  createdJournalEntries  JournalEntry[]          @relation("JournalEntryCreator")
+  postedJournalEntries   JournalEntry[]          @relation("JournalEntryPoster")
+  createdTransactions    FinancialTransaction[]  @relation("TxnCreator")
+  postedTransactions     FinancialTransaction[]  @relation("TxnPoster")
+  requestedApprovals     ApprovalRequest[]
+  approvalActions        ApprovalAction[]
+  restrictionReleases    RestrictionRelease[]
+  inKindDonations        InKindDonation[]
+  approvedBudgets        BudgetVersion[]
   member                 Member?                 @relation(fields: [memberId], references: [id], onDelete: Restrict)
   memberImportBatches    MemberImportBatch[]
 
@@ -147,8 +160,9 @@ model Role {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  rolePermissions RolePermission[]
-  userRoles       UserRole[]
+  rolePermissions  RolePermission[]
+  userRoles        UserRole[]
+  approvalPolicies ApprovalPolicy[]
 
   @@map("roles")
 }
