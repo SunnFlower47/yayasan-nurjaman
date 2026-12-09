@@ -490,14 +490,32 @@ describe("Integrasi Fase 3a: Modul Anggota, Enkripsi NIK, Gapless No & GiST Jaba
       expect(beforeIssue.ktaStatus).toBe("NOT_ISSUED");
       expect(beforeIssue.ktaNo).toBeNull();
 
-      const issued = await e2eKtaRepo.updateKtaMetadata({
+      const inProc = await e2eKtaRepo.updateKtaMetadata({
         memberId: noKtaMember.id,
         version: beforeIssue.version,
+        ktaStatus: "IN_PROCESS",
+        ktaNo: null,
+        ktaIssuedOn: null,
+      });
+      expect(inProc.ktaNo).toBeNull();
+
+      const readyPickup = await e2eKtaRepo.updateKtaMetadata({
+        memberId: noKtaMember.id,
+        version: beforeIssue.version + 1,
+        ktaStatus: "READY_PICKUP",
+        ktaNo: null,
+        ktaIssuedOn: null,
+      });
+      expect(readyPickup.ktaNo).toMatch(/^KTA-2026-\d{5}$/);
+
+      const issued = await e2eKtaRepo.updateKtaMetadata({
+        memberId: noKtaMember.id,
+        version: beforeIssue.version + 2,
         ktaStatus: "ISSUED",
         ktaNo: null,
         ktaIssuedOn: "2026-04-05",
       });
-      expect(issued.ktaNo).toMatch(/^KTA-2026-\d{5}$/);
+      expect(issued.ktaNo).toBe(readyPickup.ktaNo);
     } finally {
       if (idsToClean.length > 0) {
         await e2ePrisma.memberPositionHistory.deleteMany({

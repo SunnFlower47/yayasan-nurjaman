@@ -66,6 +66,24 @@ describe("Unit Tests Fase 3a: Normalisasi, Blind Index, dan Masking NIK", () => 
       ktaIssuedOn: "",
     });
     expect(validNotIssued.success).toBe(true);
+
+    const validInProcess = updateMemberKtaSchema.safeParse({
+      memberId: validUuid,
+      version: 1,
+      ktaStatus: "IN_PROCESS",
+      ktaNo: "",
+      ktaIssuedOn: "",
+    });
+    expect(validInProcess.success).toBe(true);
+
+    const validReadyPickup = updateMemberKtaSchema.safeParse({
+      memberId: validUuid,
+      version: 1,
+      ktaStatus: "READY_PICKUP",
+      ktaNo: "",
+      ktaIssuedOn: "",
+    });
+    expect(validReadyPickup.success).toBe(true);
   });
 
   it("sanitizeCsvCell menetralkan formula injection dan buildCsvString aman untuk kutip/koma", () => {

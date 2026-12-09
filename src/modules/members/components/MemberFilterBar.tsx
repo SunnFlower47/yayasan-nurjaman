@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
 import { Select } from "@/components/shared/Select";
+import { KTA_STATUS_OPTIONS } from "../lib/kta-status";
 import type { MemberPositionItem } from "../types";
 
 interface MemberFilterBarProps {
@@ -86,11 +87,7 @@ export function MemberFilterBar({
           ariaLabel="Filter status KTA"
           value={filters.ktaStatus}
           onValueChange={(val) => onPushQuery({ ktaStatus: val, page: 1 })}
-          options={[
-            { value: "ALL", label: "Semua KTA" },
-            { value: "NOT_ISSUED", label: "Belum Dibuat" },
-            { value: "ISSUED", label: "Sudah Terbit" },
-          ]}
+          options={[{ value: "ALL", label: "Semua KTA" }, ...KTA_STATUS_OPTIONS]}
         />
       </div>
 

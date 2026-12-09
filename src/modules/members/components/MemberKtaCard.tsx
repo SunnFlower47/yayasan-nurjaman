@@ -5,6 +5,7 @@ import { IdCard } from "lucide-react";
 import { Alert } from "@/components/shared/Alert";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatIsoDateOnly } from "../lib/date-utils";
+import { KTA_STATUS_META } from "../lib/kta-status";
 import {
   removeMemberAssetAction,
   updateMemberKtaAction,
@@ -113,8 +114,8 @@ export function MemberKtaCard(props: MemberKtaCardProps) {
             Kartu Tanda Anggota (KTA)
           </h2>
         </div>
-        <StatusBadge variant={props.ktaStatus === "ISSUED" ? "success" : "warning"}>
-          {props.ktaStatus === "ISSUED" ? "KTA Sudah Terbit" : "KTA Belum Dibuat"}
+        <StatusBadge variant={KTA_STATUS_META[props.ktaStatus].variant}>
+          {KTA_STATUS_META[props.ktaStatus].cardBadgeLabel}
         </StatusBadge>
       </div>
 
@@ -132,11 +133,14 @@ export function MemberKtaCard(props: MemberKtaCardProps) {
         onStatus={setStatus}
         onNo={setNoValue}
         onDate={setIssuedOn}
-        onMarkIssued={() => {
-          const effectiveDate = issuedOn.trim() || new Date().toISOString().slice(0, 10);
-          setStatus("ISSUED");
-          setIssuedOn(effectiveDate);
-          void submitKta("ISSUED", effectiveDate);
+        onQuickTransition={(target) => {
+          const effectiveDate =
+            target === "ISSUED"
+              ? issuedOn.trim() || new Date().toISOString().slice(0, 10)
+              : issuedOn;
+          setStatus(target);
+          if (effectiveDate) setIssuedOn(effectiveDate);
+          void submitKta(target, effectiveDate);
         }}
         onSave={() => void submitKta(status, issuedOn)}
       />

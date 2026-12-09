@@ -57,7 +57,10 @@ export const memberQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: z.enum(["ALL", "ACTIVE", "INACTIVE", "RESIGNED"]).optional().default("ALL"),
   positionId: z.string().trim().max(36).optional(),
-  ktaStatus: z.enum(["ALL", "NOT_ISSUED", "ISSUED"]).optional().default("ALL"),
+  ktaStatus: z
+    .enum(["ALL", "NOT_ISSUED", "IN_PROCESS", "READY_PICKUP", "ISSUED"])
+    .optional()
+    .default("ALL"),
   page: z.coerce.number().int().min(1).max(1000).optional().default(1),
   pageSize: z.coerce.number().int().min(5).max(50).optional().default(15),
 });

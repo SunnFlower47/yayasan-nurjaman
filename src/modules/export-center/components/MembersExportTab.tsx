@@ -94,8 +94,10 @@ export function MembersExportTab({
           onValueChange={setKtaStatus}
           options={[
             { value: "ALL", label: "Semua Status KTA" },
+            { value: "NOT_ISSUED", label: "Belum Dibuat (NOT_ISSUED)" },
+            { value: "IN_PROCESS", label: "Sedang Diproses (IN_PROCESS)" },
+            { value: "READY_PICKUP", label: "Selesai, Belum Diambil (READY_PICKUP)" },
             { value: "ISSUED", label: "Sudah Terbit (ISSUED)" },
-            { value: "NOT_ISSUED", label: "Belum Punya KTA (NOT_ISSUED)" },
           ]}
         />
       </div>

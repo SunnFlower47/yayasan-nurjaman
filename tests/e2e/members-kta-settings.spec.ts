@@ -173,12 +173,21 @@ test.describe("E2E Tambah Anggota (Jabatan + KTA) & Pengaturan Format KTA", () =
     await autoRow.getByRole("link", { name: autoName }).click();
     await expect(page).toHaveURL(/\/admin\/anggota\//);
 
-    // Terbitkan KTA dengan Nomor KTA dibiarkan kosong -> otomatis mengikuti Pengaturan
+    // Alur siklus KTA: Sedang Dibuat -> Selesai (Belum Diambil) -> Terbit (nomor otomatis konsisten)
+    await page.getByRole("button", { name: /Tandai Sedang Dibuat/i }).click();
+    await expect(page.getByText(/KTA Sedang Diproses/i)).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole("button", { name: /Selesai \(Belum Diambil\)/i }).click();
+    await expect(page.getByText(/KTA Selesai \(Belum Diambil\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+    const ktaRegex = new RegExp(`^YNBP-${new Date().getUTCFullYear()}-\\d{4}$`);
+    await expect(page.getByLabel("Nomor KTA")).toHaveValue(ktaRegex);
+    const allocatedNo = await page.getByLabel("Nomor KTA").inputValue();
+
     await page.getByRole("button", { name: /Tandai KTA Sudah Dibuat/i }).click();
     await expect(page.getByText(/KTA Sudah Terbit/i)).toBeVisible({ timeout: 10000 });
-    await expect(page.getByLabel("Nomor KTA")).toHaveValue(
-      new RegExp(`^YNBP-${new Date().getUTCFullYear()}-\\d{4}$`)
-    );
+    await expect(page.getByLabel("Nomor KTA")).toHaveValue(allocatedNo);
 
     // Anggota kedua dengan KTA diisi manual langsung saat tambah anggota
     await page.goto("/admin/anggota");

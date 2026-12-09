@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from "@/lib/errors";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { parseIsoDateOnly } from "../lib/member-helpers";
 import type { MemberAssetTarget } from "../schemas/kta-schemas";
+import type { KtaStatusType } from "../types";
 import {
   OptimisticMemberConcurrencyError,
   allocateGaplessKtaNo,
@@ -12,35 +13,42 @@ import {
 export interface UpdateKtaMetadataParams {
   memberId: string;
   version: number;
-  ktaStatus: "NOT_ISSUED" | "ISSUED";
+  ktaStatus: KtaStatusType;
   ktaNo: string | null;
   ktaIssuedOn: string | null;
 }
 
 function resolveEffectiveIssuedOn(
-  ktaStatus: "NOT_ISSUED" | "ISSUED",
+  ktaStatus: KtaStatusType,
   ktaIssuedOn: string | null,
   fallbackIssuedOn: Date | null
 ): Date | null {
   if (ktaIssuedOn) return parseIsoDateOnly(ktaIssuedOn);
-  return ktaStatus === "ISSUED" ? (fallbackIssuedOn ?? new Date()) : null;
+  if (ktaStatus === "ISSUED") return fallbackIssuedOn ?? new Date();
+  if (ktaStatus === "READY_PICKUP") return fallbackIssuedOn ?? null;
+  return null;
 }
 
 async function resolveNextKtaValues(
   tx: Prisma.TransactionClient,
   params: UpdateKtaMetadataParams,
-  fallbackIssuedOn: Date | null
+  existing: { ktaNo: string | null; ktaIssuedOn: Date | null }
 ): Promise<{ ktaNo: string | null; ktaIssuedOn: Date | null }> {
   const effectiveIssuedOn = resolveEffectiveIssuedOn(
     params.ktaStatus,
     params.ktaIssuedOn,
-    fallbackIssuedOn
+    existing.ktaIssuedOn
   );
   const trimmedNo = params.ktaNo?.trim() || null;
 
-  if (params.ktaStatus === "ISSUED" && !trimmedNo) {
+  if (
+    (params.ktaStatus === "READY_PICKUP" || params.ktaStatus === "ISSUED") &&
+    !trimmedNo
+  ) {
     return {
-      ktaNo: await allocateGaplessKtaNo(tx, effectiveIssuedOn ?? new Date()),
+      ktaNo:
+        existing.ktaNo ??
+        (await allocateGaplessKtaNo(tx, effectiveIssuedOn ?? new Date())),
       ktaIssuedOn: effectiveIssuedOn,
     };
   }
@@ -99,14 +107,14 @@ export class MemberKtaRepository {
       return await this.client.$transaction(async (tx) => {
         const existing = await tx.member.findFirst({
           where: { id: params.memberId, deletedAt: null },
-          select: { id: true, version: true, ktaIssuedOn: true },
+          select: { id: true, version: true, ktaNo: true, ktaIssuedOn: true },
         });
         if (!existing) throw new NotFoundError("Data anggota tidak ditemukan.");
         if (existing.version !== params.version) {
           throw new OptimisticMemberConcurrencyError();
         }
 
-        const resolved = await resolveNextKtaValues(tx, params, existing.ktaIssuedOn);
+        const resolved = await resolveNextKtaValues(tx, params, existing);
         const updated = await tx.member.updateMany({
           where: { id: params.memberId, version: params.version, deletedAt: null },
           data: {

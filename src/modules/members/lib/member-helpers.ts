@@ -1,5 +1,5 @@
 import { decryptNik, maskNik } from "@/lib/crypto";
-import type { MemberSummaryItem } from "../types";
+import type { KtaStatusType, MemberSummaryItem } from "../types";
 
 export function safeMaskEncryptedNik(
   nikEnc: Uint8Array | Buffer | null | undefined,
@@ -26,7 +26,7 @@ export function mapMemberToSummary(row: {
   email: string | null;
   status: "ACTIVE" | "INACTIVE" | "RESIGNED";
   ktaNo: string | null;
-  ktaStatus: "NOT_ISSUED" | "ISSUED";
+  ktaStatus: KtaStatusType;
   ktaIssuedOn: Date | null;
   photoAssetId: string | null;
   ktaPhotoAssetId: string | null;

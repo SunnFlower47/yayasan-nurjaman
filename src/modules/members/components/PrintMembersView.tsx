@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Button, getButtonClasses } from "@/components/shared/Button";
 import { formatIsoDateOnly } from "../lib/date-utils";
+import { formatKtaTableText } from "../lib/kta-status";
 import type { MemberStatusType, MemberSummaryItem } from "../types";
 
 interface PrintMembersViewProps {
@@ -96,7 +97,7 @@ export function PrintMembersView(p: PrintMembersViewProps) {
                   {m.activePositions.length > 0 ? m.activePositions.join(", ") : "-"}
                 </td>
                 <td className="px-2 py-1.5 tabular-nums">
-                  {m.ktaStatus === "ISSUED" ? m.ktaNo || "Sudah Terbit" : "Belum Dibuat"}
+                  {formatKtaTableText(m.ktaStatus, m.ktaNo)}
                 </td>
                 <td className="px-2 py-1.5 font-mono tabular-nums">
                   {formatIsoDateOnly(m.joinedOn)}
