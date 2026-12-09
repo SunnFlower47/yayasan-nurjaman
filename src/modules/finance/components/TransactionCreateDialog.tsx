@@ -3,7 +3,11 @@
 import React, { useState } from "react";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { DatePicker } from "@/components/shared/DatePicker";
+import { Dialog } from "@/components/shared/Dialog";
+import { Input } from "@/components/shared/Input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Select } from "@/components/shared/Select";
 import { saveTransactionDraftAction } from "../actions/transaction.action";
 import {
   CounterOrCategorySelect,
@@ -18,7 +22,7 @@ import type {
   TransactionTypeValue,
 } from "../types";
 
-function optField(v: string): string | null {
+function optStr(v: string): string | null {
   return v.trim() || null;
 }
 
@@ -54,8 +58,6 @@ export function TransactionCreateDialog({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!open) return null;
-
   function handleCategoryChange(nextId: string) {
     setCategoryId(nextId);
     const cat = categories.find((c) => c.id === nextId);
@@ -66,19 +68,20 @@ export function TransactionCreateDialog({
     e.preventDefault();
     setBusy(true);
     setErr(null);
-    const isTfr = type === "TRANSFER";
+    const nonTfr = type !== "TRANSFER";
+    const fundOrNull = nonTfr ? optStr(restrictedFundId) : null;
     const res = await saveTransactionDraftAction({
       type,
       txnDate,
       cashBankAccountId,
-      counterAccountId: isTfr ? counterAccountId : null,
-      categoryId: isTfr ? null : categoryId,
-      partyId: optField(partyId),
-      restrictedFundId: isTfr ? null : optField(restrictedFundId),
-      netAssetClass: isTfr ? null : netAssetClass,
+      counterAccountId: nonTfr ? null : counterAccountId,
+      categoryId: nonTfr ? categoryId : null,
+      partyId: optStr(partyId),
+      restrictedFundId: fundOrNull,
+      netAssetClass: nonTfr ? netAssetClass : null,
       amount: amount || "0",
       description,
-      referenceNo: optField(referenceNo),
+      referenceNo: optStr(referenceNo),
     });
     setBusy(false);
     if (!res.success) {
@@ -93,124 +96,95 @@ export function TransactionCreateDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
-        <h3 className="text-lg font-semibold text-stone-900">
-          Catat Draf Transaksi Keuangan
-        </h3>
-        {err && <Alert variant="danger">{err}</Alert>}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <label className="text-xs font-medium text-stone-700">
-              Jenis Transaksi
-              <select
-                value={type}
-                onChange={(e) => {
-                  setType(e.target.value as TransactionTypeValue);
-                  setCategoryId("");
-                }}
-                className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-              >
-                <option value="INCOME">Pemasukan</option>
-                <option value="EXPENSE">Pengeluaran</option>
-                <option value="TRANSFER">Transfer Antar Kas/Bank</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium text-stone-700">
-              Tanggal
-              <input
-                type="date"
-                required
-                value={txnDate}
-                onChange={(e) => setTxnDate(e.target.value)}
-                className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-              />
-            </label>
-            <div>
-              <MoneyInput
-                label="Nominal (Rp)"
-                value={amount}
-                onChange={setAmount}
-                required
-              />
-            </div>
-          </div>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      title="Catat Draf Transaksi Keuangan"
+      maxWidthClass="max-w-2xl"
+    >
+      {err && <Alert variant="danger">{err}</Alert>}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Select
+            label="Jenis Transaksi"
+            value={type}
+            onValueChange={(v) => {
+              setType(v as TransactionTypeValue);
+              setCategoryId("");
+            }}
+            options={[
+              { value: "INCOME", label: "Pemasukan" },
+              { value: "EXPENSE", label: "Pengeluaran" },
+              { value: "TRANSFER", label: "Transfer Antar Kas/Bank" },
+            ]}
+          />
+          <DatePicker label="Tanggal" value={txnDate} onChange={setTxnDate} required />
+          <MoneyInput label="Nominal (Rp)" value={amount} onChange={setAmount} required />
+        </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium text-stone-700">
-              {type === "TRANSFER" ? "Rekening Sumber" : "Rekening Kas / Bank"}
-              <select
-                required
-                value={cashBankAccountId}
-                onChange={(e) => setCashBankAccountId(e.target.value)}
-                className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-              >
-                {cashBanks
-                  .filter((c) => c.isActive)
-                  .map((cb) => (
-                    <option key={cb.id} value={cb.id}>
-                      {cb.accountCode} — {cb.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <CounterOrCategorySelect
-              type={type}
-              cashBankAccountId={cashBankAccountId}
-              counterAccountId={counterAccountId}
-              categoryId={categoryId}
-              cashBanks={cashBanks}
-              categories={categories}
-              onCounterChange={setCounterAccountId}
-              onCategoryChange={handleCategoryChange}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Select
+            label={type === "TRANSFER" ? "Rekening Sumber" : "Rekening Kas / Bank"}
+            value={cashBankAccountId}
+            onValueChange={setCashBankAccountId}
+            options={cashBanks
+              .filter((c) => c.isActive)
+              .map((cb) => ({ value: cb.id, label: `${cb.accountCode} — ${cb.name}` }))}
+          />
+          <CounterOrCategorySelect
+            type={type}
+            cashBankAccountId={cashBankAccountId}
+            counterAccountId={counterAccountId}
+            categoryId={categoryId}
+            cashBanks={cashBanks}
+            categories={categories}
+            onCounterChange={setCounterAccountId}
+            onCategoryChange={handleCategoryChange}
+          />
+        </div>
+
+        <PartyAndFundSelectors
+          type={type}
+          netAssetClass={netAssetClass}
+          partyId={partyId}
+          restrictedFundId={restrictedFundId}
+          parties={parties}
+          restrictedFunds={restrictedFunds}
+          onNetAssetChange={setNetAssetClass}
+          onPartyChange={setPartyId}
+          onFundChange={setRestrictedFundId}
+        />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <Input
+              label="Uraian Transaksi"
+              required
+              minLength={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Misal: Pembelian perlengkapan sekolah santunan"
             />
           </div>
-
-          <PartyAndFundSelectors
-            type={type}
-            netAssetClass={netAssetClass}
-            partyId={partyId}
-            restrictedFundId={restrictedFundId}
-            parties={parties}
-            restrictedFunds={restrictedFunds}
-            onNetAssetChange={setNetAssetClass}
-            onPartyChange={setPartyId}
-            onFundChange={setRestrictedFundId}
+          <Input
+            label="No. Kuitansi / Ref"
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder="Opsional"
           />
+        </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-              Uraian Transaksi
-              <input
-                required
-                minLength={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Misal: Pembelian perlengkapan sekolah santunan"
-                className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-              />
-            </label>
-            <label className="text-xs font-medium text-stone-700">
-              No. Kuitansi / Ref
-              <input
-                value={referenceNo}
-                onChange={(e) => setReferenceNo(e.target.value)}
-                placeholder="Opsional"
-                className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-              />
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? "Menyimpan..." : "Simpan Draf"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Batal
+          </Button>
+          <Button type="submit" isLoading={busy}>
+            Simpan Draf
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

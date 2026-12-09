@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Scale } from "lucide-react";
+import { Printer, Scale } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
+import { DatePicker } from "@/components/shared/DatePicker";
 import { formatRupiah } from "@/lib/money";
 import type { TrialBalanceReport } from "../types";
 
@@ -20,39 +21,63 @@ export function TrialBalanceView({
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Neraca Saldo (Trial Balance)"
-        description="Ikhtisar saldo akun terposting (hanya baca) untuk ditinjau akuntan."
-        icon={<Scale className="h-5 w-5" />}
-        actions={
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.push(
-                dateInput
-                  ? `/admin/keuangan/neraca-saldo?asOfDate=${dateInput}`
-                  : "/admin/keuangan/neraca-saldo"
-              );
-            }}
-            className="flex items-center gap-2"
-          >
-            <input
-              type="date"
-              aria-label="Per tanggal neraca saldo"
-              value={dateInput}
-              onChange={(e) => setDateInput(e.target.value)}
-              className="rounded-md border border-stone-300 px-2.5 py-1.5 text-xs"
-            />
-            <Button type="submit" variant="secondary" size="sm">
-              Perbarui
-            </Button>
-          </form>
-        }
-      />
+      <div className="print:hidden">
+        <PageHeader
+          breadcrumb={[
+            { label: "Ringkasan", href: "/admin" },
+            { label: "Keuangan", href: "/admin/keuangan/transaksi" },
+            { label: "Neraca Saldo" },
+          ]}
+          title="Neraca Saldo (Trial Balance)"
+          description="Ikhtisar saldo akun terposting (hanya baca) untuk ditinjau akuntan."
+          icon={<Scale className="h-5 w-5" aria-hidden="true" />}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  router.push(
+                    dateInput
+                      ? `/admin/keuangan/neraca-saldo?asOfDate=${dateInput}`
+                      : "/admin/keuangan/neraca-saldo"
+                  );
+                }}
+                className="flex items-center gap-2"
+              >
+                <div className="w-40">
+                  <DatePicker
+                    aria-label="Per tanggal neraca saldo"
+                    value={dateInput}
+                    onChange={setDateInput}
+                  />
+                </div>
+                <Button type="submit" variant="secondary" size="sm">
+                  Perbarui
+                </Button>
+              </form>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => window.print()}
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Cetak
+              </Button>
+            </div>
+          }
+        />
+      </div>
 
-      <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+      <div className="hidden print:block">
+        <h1 className="font-serif text-lg font-bold">
+          Neraca Saldo (Trial Balance){asOfDate ? ` per ${asOfDate}` : ""}
+        </h1>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-600">
+          <thead className="bg-muted/60 border-b border-border text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5">Kode</th>
               <th className="px-4 py-2.5">Nama Akun</th>
@@ -63,10 +88,10 @@ export function TrialBalanceView({
               <th className="px-4 py-2.5 text-right">Saldo Kredit</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-border">
             {report.rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-stone-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                   Belum ada mutasi akuntansi terposting.
                 </td>
               </tr>
@@ -74,39 +99,39 @@ export function TrialBalanceView({
               report.rows.map((r) => (
                 <tr key={r.accountId}>
                   <td className="px-4 py-2 font-mono">{r.code}</td>
-                  <td className="px-4 py-2 font-medium">{r.name}</td>
-                  <td className="px-4 py-2 font-mono text-stone-500">{r.type}</td>
-                  <td className="px-4 py-2 text-right font-mono">
+                  <td className="px-4 py-2 font-medium text-foreground">{r.name}</td>
+                  <td className="px-4 py-2 font-mono text-muted-foreground">{r.type}</td>
+                  <td className="px-4 py-2 text-right font-mono tabular-nums">
                     {formatRupiah(r.debitTotal)}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono">
+                  <td className="px-4 py-2 text-right font-mono tabular-nums">
                     {formatRupiah(r.creditTotal)}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono font-semibold">
+                  <td className="px-4 py-2 text-right font-mono font-semibold tabular-nums">
                     {formatRupiah(r.closingDebit)}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono font-semibold">
+                  <td className="px-4 py-2 text-right font-mono font-semibold tabular-nums">
                     {formatRupiah(r.closingCredit)}
                   </td>
                 </tr>
               ))
             )}
           </tbody>
-          <tfoot className="border-t-2 border-stone-300 bg-stone-50 font-bold">
+          <tfoot className="bg-muted/60 border-t-2 border-border font-bold">
             <tr>
               <td colSpan={3} className="px-4 py-2.5 text-right">
                 TOTAL ({report.isBalanced ? "SEIMBANG" : "TIDAK SEIMBANG"})
               </td>
-              <td className="px-4 py-2.5 text-right font-mono">
+              <td className="px-4 py-2.5 text-right font-mono tabular-nums">
                 {formatRupiah(report.totalDebit)}
               </td>
-              <td className="px-4 py-2.5 text-right font-mono">
+              <td className="px-4 py-2.5 text-right font-mono tabular-nums">
                 {formatRupiah(report.totalCredit)}
               </td>
-              <td className="px-4 py-2.5 text-right font-mono text-emerald-800">
+              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-primary">
                 {formatRupiah(report.totalClosingDebit)}
               </td>
-              <td className="px-4 py-2.5 text-right font-mono text-emerald-800">
+              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-primary">
                 {formatRupiah(report.totalClosingCredit)}
               </td>
             </tr>

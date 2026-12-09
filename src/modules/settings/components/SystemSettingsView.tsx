@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { IdCard, Settings } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Input } from "@/components/shared/Input";
+import { Checkbox } from "@/components/shared/Checkbox";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
 import { updateKtaFormatAction } from "../actions/settings.action";
@@ -66,23 +67,27 @@ export function SystemSettingsView({
   return (
     <div className="space-y-6">
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Pengaturan Sistem" },
+        ]}
         title="Pengaturan Sistem"
         description="Konfigurasi format penomoran otomatis dan parameter operasional yayasan."
-        icon={<Settings className="h-5 w-5" />}
+        icon={<Settings className="h-5 w-5" aria-hidden="true" />}
       />
 
       {feedback && (
         <Alert variant={feedback.ok ? "success" : "danger"}>{feedback.msg}</Alert>
       )}
 
-      <section className="rounded-xl border border-stone-200 bg-white p-6">
-        <div className="mb-4 flex items-center gap-2 border-b border-stone-100 pb-3">
-          <IdCard className="h-5 w-5 text-emerald-800" />
+      <section className="rounded-lg border border-border bg-card p-6">
+        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+          <IdCard className="h-5 w-5 text-primary" aria-hidden="true" />
           <div>
-            <h2 className="text-base font-semibold text-stone-900">
+            <h2 className="text-base font-semibold text-foreground">
               Format Nomor KTA Otomatis
             </h2>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-muted-foreground">
               Dipakai otomatis saat pengurus menerbitkan KTA tanpa mengisi nomor manual.
             </p>
           </div>
@@ -119,20 +124,18 @@ export function SystemSettingsView({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-stone-50 px-4 py-3 text-sm">
-            <label className="flex items-center gap-2 text-stone-700">
-              <input
-                type="checkbox"
-                checked={resetYearly}
-                onChange={(e) => setResetYearly(e.target.checked)}
-                disabled={!canManage || busy}
-                className="rounded border-stone-300"
-              />
-              Reset nomor urut setiap pergantian tahun ({new Date().getUTCFullYear()})
-            </label>
+          <div className="bg-muted/60 flex flex-wrap items-center justify-between gap-3 rounded-md px-4 py-3 text-sm">
+            <Checkbox
+              checked={resetYearly}
+              onCheckedChange={setResetYearly}
+              disabled={!canManage || busy}
+              label={`Reset nomor urut setiap pergantian tahun (${new Date().getUTCFullYear()})`}
+            />
             <div className="text-right">
-              <span className="text-xs text-stone-500">Pratinjau nomor berikutnya: </span>
-              <span className="font-mono font-semibold text-emerald-800">
+              <span className="text-xs text-muted-foreground">
+                Pratinjau nomor berikutnya:{" "}
+              </span>
+              <span className="font-mono font-semibold text-primary">
                 {preview.value}
               </span>
             </div>

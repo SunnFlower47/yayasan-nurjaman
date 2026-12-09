@@ -6,7 +6,9 @@ import { ShieldAlert } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { Input } from "@/components/shared/Input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Select } from "@/components/shared/Select";
 import { formatRupiah } from "@/lib/money";
 import { upsertRestrictedFundAction } from "../actions/restricted-fund.action";
 import {
@@ -75,8 +77,14 @@ export function RestrictedFundsView({
   return (
     <div className="space-y-6">
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Keuangan", href: "/admin/keuangan/transaksi" },
+          { label: "Dana Terikat" },
+        ]}
         title="Dana Terikat & Pelepasan Pembatasan (ISAK 35)"
         description="Saldo dana dihitung dinamis dari agregasi baris jurnal. Aturan reklasifikasi 5-9100 -> 4-2100 berlabel PERLU VERIFIKASI AKUNTAN."
+        icon={<ShieldAlert className="h-5 w-5" aria-hidden="true" />}
       />
       <Alert variant="warning" title="PERLU VERIFIKASI AKUNTAN">
         Definisi sisa saldo bersih dana terikat (penerimaan dikurangi pelepasan vs
@@ -88,75 +96,61 @@ export function RestrictedFundsView({
       {canManageFunds && (
         <form
           onSubmit={handleAddFund}
-          className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-6"
+          className="grid grid-cols-1 items-end gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-6"
         >
-          <label className="text-xs font-medium text-stone-700">
-            Kode Dana
-            <input
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="DANA-ASRAMA-01"
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm uppercase"
-            />
-          </label>
-          <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-            Nama Dana Terikat
-            <input
+          <Input
+            label="Kode Dana"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="DANA-ASRAMA-01"
+            className="uppercase"
+          />
+          <div className="sm:col-span-2">
+            <Input
+              label="Nama Dana Terikat"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Dana Pembangunan Asrama"
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            />
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Jenis Pembatasan
-            <select
-              value={restrictionType}
-              onChange={(e) => setRestrictionType(e.target.value as RestrictionTypeValue)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              <option value="PURPOSE">Tujuan Khusus</option>
-              <option value="TIME">Batas Waktu</option>
-              <option value="PURPOSE_AND_TIME">Tujuan & Waktu</option>
-            </select>
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Donatur (Opsional)
-            <select
-              value={donorPartyId}
-              onChange={(e) => setDonorPartyId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              <option value="">-- Umum / Multi-Donatur --</option>
-              {parties
-                .filter((p) => p.isDonor)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <div>
-            <MoneyInput
-              label="Target (Opsional)"
-              value={targetAmount}
-              onChange={setTargetAmount}
             />
           </div>
-          <label className="text-xs font-medium text-stone-700 sm:col-span-5">
-            Akad / Tujuan Pembatasan
-            <input
+          <Select
+            label="Jenis Pembatasan"
+            value={restrictionType}
+            onValueChange={(v) => setRestrictionType(v as RestrictionTypeValue)}
+            options={[
+              { value: "PURPOSE", label: "Tujuan Khusus" },
+              { value: "TIME", label: "Batas Waktu" },
+              { value: "PURPOSE_AND_TIME", label: "Tujuan & Waktu" },
+            ]}
+          />
+          <Select
+            label="Donatur (Opsional)"
+            value={donorPartyId}
+            onValueChange={setDonorPartyId}
+            options={[
+              { value: "", label: "-- Umum / Multi-Donatur --" },
+              ...parties
+                .filter((p) => p.isDonor)
+                .map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
+          <MoneyInput
+            label="Target (Opsional)"
+            value={targetAmount}
+            onChange={setTargetAmount}
+          />
+          <div className="sm:col-span-5">
+            <Input
+              label="Akad / Tujuan Pembatasan"
               required
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
             />
-          </label>
-          <div className="flex items-end justify-end">
-            <Button type="submit" disabled={busy}>
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" isLoading={busy}>
               Simpan Dana
             </Button>
           </div>
@@ -164,16 +158,19 @@ export function RestrictedFundsView({
       )}
 
       {funds.length === 0 ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-          <ShieldAlert className="mx-auto mb-2 h-6 w-6 text-stone-400" />
+        <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          <ShieldAlert
+            className="mx-auto mb-2 h-6 w-6 text-muted-foreground"
+            aria-hidden="true"
+          />
           Belum ada dana terikat terdaftar.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-600">
+            <thead className="bg-muted/60 border-b border-border text-xs text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">Kode & Nama Dana</th>
+                <th className="px-4 py-3">Kode &amp; Nama Dana</th>
                 <th className="px-4 py-3 text-right">Penerimaan</th>
                 <th className="px-4 py-3 text-right">Realisasi Beban</th>
                 <th className="px-4 py-3 text-right">Dilepas (Release)</th>
@@ -181,26 +178,26 @@ export function RestrictedFundsView({
                 <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-border">
               {funds.map((f) => (
                 <tr key={f.id}>
                   <td className="px-4 py-3">
-                    <div className="font-mono text-xs font-bold text-stone-900">
+                    <div className="font-mono text-xs font-bold text-foreground">
                       {f.code}
                     </div>
-                    <div className="font-medium text-stone-800">{f.name}</div>
-                    <div className="text-xs text-stone-500">{f.purpose}</div>
+                    <div className="font-medium text-foreground">{f.name}</div>
+                    <div className="text-xs text-muted-foreground">{f.purpose}</div>
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
                     {formatRupiah(f.totalRevenue)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
                     {formatRupiah(f.totalExpense)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
                     {formatRupiah(f.totalReleased)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-bold text-emerald-800">
+                  <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular-nums text-primary">
                     {formatRupiah(f.unreleasedBalance)}
                   </td>
                   <td className="px-4 py-3 text-xs font-semibold">{f.status}</td>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import clsx from "clsx";
+import { cn } from "@/lib/class-names";
 
 interface TabItem {
   label: string;
@@ -44,7 +44,7 @@ export function FinanceShellNav({
   return (
     <nav
       aria-label="Navigasi Modul Keuangan"
-      className="flex flex-wrap gap-1.5 border-b border-stone-200 pb-3"
+      className="flex flex-wrap gap-1.5 border-b border-border pb-3"
     >
       {tabs
         .filter((t) => t.show)
@@ -54,11 +54,11 @@ export function FinanceShellNav({
             <Link
               key={tab.href}
               href={tab.href}
-              className={clsx(
-                "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+              className={cn(
+                "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
                 active
-                  ? "bg-emerald-800 text-white"
-                  : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  ? "bg-primary text-white"
+                  : "bg-muted text-foreground hover:bg-neutral-200"
               )}
             >
               {tab.label}

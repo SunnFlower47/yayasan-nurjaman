@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { BookMarked } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
+import { DatePicker } from "@/components/shared/DatePicker";
+import { Select } from "@/components/shared/Select";
 import { formatRupiah } from "@/lib/money";
 import type { ChartOfAccountItem, LedgerMutationRow } from "../types";
 
@@ -41,56 +43,46 @@ export function GeneralLedgerView({
   return (
     <div className="space-y-5">
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Keuangan", href: "/admin/keuangan/transaksi" },
+          { label: "Buku Besar" },
+        ]}
         title="Buku Besar per Akun (General Ledger)"
         description="Mutasi terposting per akun beserta saldo berjalan presisi BigInt Rupiah (hanya baca)."
-        icon={<BookMarked className="h-5 w-5" />}
+        icon={<BookMarked className="h-5 w-5" aria-hidden="true" />}
       />
 
       <form
         onSubmit={handleFilter}
-        className="flex flex-wrap items-end gap-3 rounded-xl border border-stone-200 bg-white p-4"
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-5"
       >
         <div className="min-w-[240px] flex-1">
-          <label className="mb-1 block text-xs font-medium text-stone-700">Akun</label>
-          <select
-            aria-label="Pilih akun buku besar"
+          <Select
+            label="Akun"
+            ariaLabel="Pilih akun buku besar"
             value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-            className="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm"
-          >
-            {postable.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.code} — {a.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">Dari</label>
-          <input
-            type="date"
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
-            className="rounded-md border border-stone-300 px-3 py-1.5 text-sm"
+            onValueChange={setAccountId}
+            options={postable.map((a) => ({
+              value: a.id,
+              label: `${a.code} — ${a.name}`,
+            }))}
           />
         </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">Sampai</label>
-          <input
-            type="date"
-            value={end}
-            onChange={(e) => setEnd(e.target.value)}
-            className="rounded-md border border-stone-300 px-3 py-1.5 text-sm"
-          />
+        <div className="w-44">
+          <DatePicker label="Dari" value={start} onChange={setStart} />
+        </div>
+        <div className="w-44">
+          <DatePicker label="Sampai" value={end} onChange={setEnd} />
         </div>
         <Button type="submit" variant="secondary" size="sm">
           Tampilkan
         </Button>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-600">
+          <thead className="bg-muted/60 border-b border-border text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5">Tanggal</th>
               <th className="px-4 py-2.5">No. Jurnal</th>
@@ -100,10 +92,10 @@ export function GeneralLedgerView({
               <th className="px-4 py-2.5 text-right">Saldo Berjalan</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-border">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-stone-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                   Belum ada mutasi buku besar pada rentang akun ini.
                 </td>
               </tr>
@@ -114,19 +106,19 @@ export function GeneralLedgerView({
                   <td className="px-4 py-2 font-mono">
                     <Link
                       href={`/admin/keuangan/jurnal/${r.entryId}`}
-                      className="text-emerald-800 hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {r.entryNo ?? "-"}
                     </Link>
                   </td>
                   <td className="px-4 py-2">{r.description}</td>
-                  <td className="px-4 py-2 text-right font-mono">
+                  <td className="px-4 py-2 text-right font-mono tabular-nums">
                     {formatRupiah(r.debit)}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono">
+                  <td className="px-4 py-2 text-right font-mono tabular-nums">
                     {formatRupiah(r.credit)}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono font-semibold">
+                  <td className="px-4 py-2 text-right font-mono font-semibold tabular-nums">
                     {formatRupiah(r.runningBalance)}
                   </td>
                 </tr>

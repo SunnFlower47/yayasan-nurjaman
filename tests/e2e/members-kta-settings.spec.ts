@@ -152,22 +152,21 @@ test.describe("E2E Tambah Anggota (Jabatan + KTA) & Pengaturan Format KTA", () =
     const page = await ctx.newPage();
 
     await page.goto("/admin/anggota");
-    await page.getByRole("button", { name: /Tambah Anggota/i }).click();
+    await page.getByRole("link", { name: /Tambah Anggota/i }).click();
 
     const autoName = `Anggota Auto KtaFlow_${suffix}`;
     await page.locator('input[name="fullName"]').fill(autoName);
-    const sekretarisOpt = await page
-      .locator('select[name="positionId"] option')
-      .filter({ hasText: /Sekretaris/i })
+    await page.locator('input[name="birthPlace"]').fill("Purwakarta");
+    await page.getByRole("combobox", { name: /Jabatan Awal/i }).click();
+    await page
+      .getByRole("option", { name: /Sekretaris/i })
       .first()
-      .getAttribute("value");
-    expect(sekretarisOpt).toBeTruthy();
-    await page.locator('select[name="positionId"]').selectOption(sekretarisOpt!);
+      .click();
     await page.locator('input[name="decreeRef"]').fill(`SK-E2E-${suffix}`);
     await page.getByRole("button", { name: /Simpan Anggota/i }).click();
 
-    await expect(page.getByText(autoName)).toBeVisible({ timeout: 10000 });
     const autoRow = page.locator("tr", { hasText: autoName });
+    await expect(autoRow).toBeVisible({ timeout: 10000 });
     await expect(autoRow.getByText(/Sekretaris/i)).toBeVisible();
     await expect(autoRow.getByText(/Belum Dibuat/i)).toBeVisible();
 
@@ -183,17 +182,21 @@ test.describe("E2E Tambah Anggota (Jabatan + KTA) & Pengaturan Format KTA", () =
 
     // Anggota kedua dengan KTA diisi manual langsung saat tambah anggota
     await page.goto("/admin/anggota");
-    await page.getByRole("button", { name: /Tambah Anggota/i }).click();
+    await page.getByRole("link", { name: /Tambah Anggota/i }).click();
 
     const manualName = `Anggota Manual KtaFlow_${suffix}`;
     const manualKtaNo = `MNL-${suffix}`;
     await page.locator('input[name="fullName"]').fill(manualName);
-    await page.locator('select[name="positionId"]').selectOption(sekretarisOpt!);
+    await page.getByRole("combobox", { name: /Jabatan Awal/i }).click();
+    await page
+      .getByRole("option", { name: /Sekretaris/i })
+      .first()
+      .click();
     await page.locator('input[name="ktaNo"]').fill(manualKtaNo);
     await page.getByRole("button", { name: /Simpan Anggota/i }).click();
 
-    await expect(page.getByText(manualName)).toBeVisible({ timeout: 10000 });
     const manualRow = page.locator("tr", { hasText: manualName });
+    await expect(manualRow).toBeVisible({ timeout: 10000 });
     await expect(manualRow.getByText(`Terbit (${manualKtaNo})`)).toBeVisible();
 
     await manualRow.getByRole("link", { name: manualName }).click();

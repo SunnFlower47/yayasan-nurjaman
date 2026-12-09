@@ -6,6 +6,8 @@ import { Calculator } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
 import { createBudgetVersionAction } from "../actions/budget.action";
 import { BudgetVersionCard } from "./BudgetVersionCard";
 import type { BudgetVersionItem, ChartOfAccountItem, FiscalYearItem } from "../types";
@@ -53,60 +55,54 @@ export function BudgetManagerView({
   return (
     <div className="space-y-6">
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Keuangan", href: "/admin/keuangan/transaksi" },
+          { label: "Anggaran" },
+        ]}
         title="Pagu Anggaran & Perbandingan Realisasi"
         description="Pagu berstatus APPROVED terkunci permanen. Revisi wajib dibuat dalam versi baru yang meng-supersede versi sebelumnya."
+        icon={<Calculator className="h-5 w-5" aria-hidden="true" />}
       />
       {msg && <Alert variant={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
 
       {canManage && (
         <form
           onSubmit={handleCreateVersion}
-          className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-5"
+          className="grid grid-cols-1 items-end gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-5"
         >
-          <label className="text-xs font-medium text-stone-700">
-            Tahun Buku
-            <select
-              required
-              value={fiscalYearId}
-              onChange={(e) => setFiscalYearId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              {fiscalYears.map((fy) => (
-                <option key={fy.id} value={fy.id}>
-                  {fy.code}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-            Nama Versi Pagu Anggaran
-            <input
+          <Select
+            label="Tahun Buku"
+            value={fiscalYearId}
+            onValueChange={setFiscalYearId}
+            options={fiscalYears.map((fy) => ({ value: fy.id, label: fy.code }))}
+          />
+          <div className="sm:col-span-2">
+            <Input
+              label="Nama Versi Pagu Anggaran"
               required
               minLength={3}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Misal: APB Yayasan 2026 Awal"
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
             />
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Salin dari Versi (Opsional)
-            <select
-              value={copyFromVersionId}
-              onChange={(e) => setCopyFromVersionId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              <option value="">-- Mulai Kosong --</option>
-              {versions.map((v) => (
-                <option key={v.id} value={v.id}>
-                  v{v.versionNo} — {v.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-end justify-end">
-            <Button type="submit" disabled={busy}>
-              <Calculator className="mr-1.5 h-4 w-4" /> Buat Versi Baru
+          </div>
+          <Select
+            label="Salin dari Versi (Opsional)"
+            value={copyFromVersionId}
+            onValueChange={setCopyFromVersionId}
+            options={[
+              { value: "", label: "-- Mulai Kosong --" },
+              ...versions.map((v) => ({
+                value: v.id,
+                label: `v${v.versionNo} — ${v.name}`,
+              })),
+            ]}
+          />
+          <div className="flex justify-end">
+            <Button type="submit" isLoading={busy}>
+              <Calculator className="h-4 w-4" aria-hidden="true" />
+              Buat Versi Baru
             </Button>
           </div>
         </form>

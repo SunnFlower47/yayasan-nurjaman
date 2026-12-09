@@ -335,15 +335,15 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
     await benPage.goto("/admin/keuangan/transaksi");
     await benPage.getByRole("button", { name: "Catat Transaksi" }).click();
 
-    await benPage.getByLabel("Jenis Transaksi").selectOption("EXPENSE");
+    await benPage.getByRole("combobox", { name: "Jenis Transaksi" }).click();
+    await benPage.getByRole("option", { name: "Pengeluaran" }).click();
     await benPage.getByLabel("Tanggal").fill("2026-01-15");
     await benPage.getByLabel("Nominal (Rp)").fill("1250000");
-    const catSelect = benPage.getByLabel("Kategori Transaksi");
-    const catOpt = await catSelect
-      .locator("option", { hasText: "5-2100" })
+    await benPage.getByRole("combobox", { name: "Kategori Transaksi" }).click();
+    await benPage
+      .getByRole("option", { name: /5-2100/ })
       .first()
-      .getAttribute("value");
-    await catSelect.selectOption(catOpt ?? "");
+      .click();
     await benPage
       .getByPlaceholder("Misal: Pembelian perlengkapan sekolah santunan")
       .fill(`E2E Pengeluaran Uji ${suffix}`);
@@ -474,12 +474,11 @@ test.describe("E2E Fase 4: Keuangan Inti, Approval, Lampiran Privat & Neraca Sal
     await benPage2.getByRole("button", { name: "Catat Transaksi" }).click();
     await benPage2.getByLabel("Tanggal").fill("2026-02-15");
     await benPage2.getByLabel("Nominal (Rp)").fill("50000");
-    const catSelect = benPage2.getByLabel("Kategori Transaksi");
-    const incOpt = await catSelect
-      .locator("option", { hasText: "4-1100" })
+    await benPage2.getByRole("combobox", { name: "Kategori Transaksi" }).click();
+    await benPage2
+      .getByRole("option", { name: /4-1100/ })
       .first()
-      .getAttribute("value");
-    await catSelect.selectOption(incOpt ?? "");
+      .click();
     await benPage2
       .getByPlaceholder("Misal: Pembelian perlengkapan sekolah santunan")
       .fill(`E2E Periode Closed ${suffix}`);

@@ -2,15 +2,18 @@ import Link from "next/link";
 import {
   Briefcase,
   Building2,
+  FileSpreadsheet,
   History,
   IdCard,
   Key,
+  Settings,
   ShieldCheck,
   Users,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { can } from "@/modules/auth";
+import { can, type SystemPermissionCode } from "@/modules/auth";
 import type { AuditLogRecord } from "@/modules/audit";
 import { EmptyState, StatusBadge, SummaryCard } from "@/components/shared";
 
@@ -32,7 +35,7 @@ function formatShortTime(d: Date): string {
 }
 
 export function buildQuickLinks(permissions: string[]): QuickLinkItem[] {
-  const candidates: Array<{ perm?: string; item: QuickLinkItem }> = [
+  const candidates: Array<{ perm?: SystemPermissionCode; item: QuickLinkItem }> = [
     {
       perm: "profile.view",
       item: {
@@ -49,6 +52,24 @@ export function buildQuickLinks(permissions: string[]): QuickLinkItem[] {
         title: "Data Anggota",
         desc: "Direktori anggota, jabatan, NIK tersamar, dan KTA",
         icon: UsersRound,
+      },
+    },
+    {
+      perm: "finance.view",
+      item: {
+        href: "/admin/keuangan/transaksi",
+        title: "Keuangan & Pembukuan",
+        desc: "Transaksi operasional, jurnal ISAK 35, buku besar, dan neraca saldo",
+        icon: Wallet,
+      },
+    },
+    {
+      perm: "members.export",
+      item: {
+        href: "/admin/ekspor-impor",
+        title: "Pusat Ekspor & Impor",
+        desc: "Unduh laporan CSV, Excel, PDF, Word, cetak langsung, serta impor CSV",
+        icon: FileSpreadsheet,
       },
     },
     {
@@ -85,6 +106,15 @@ export function buildQuickLinks(permissions: string[]): QuickLinkItem[] {
         title: "Jejak Audit Aktivitas",
         desc: "Riwayat log aktivitas sistem append-only",
         icon: History,
+      },
+    },
+    {
+      perm: "settings.view",
+      item: {
+        href: "/admin/pengaturan",
+        title: "Pengaturan Sistem",
+        desc: "Format penomoran KTA otomatis dan konfigurasi operasional",
+        icon: Settings,
       },
     },
     {

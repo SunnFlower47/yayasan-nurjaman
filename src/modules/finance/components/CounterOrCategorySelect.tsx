@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Select } from "@/components/shared/Select";
 import type {
   CashBankAccountItem,
   NetAssetClassValue,
@@ -31,45 +32,31 @@ export function CounterOrCategorySelect({
 }) {
   if (type === "TRANSFER") {
     return (
-      <label className="text-xs font-medium text-stone-700">
-        Rekening Tujuan Transfer
-        <select
-          required
-          value={counterAccountId}
-          onChange={(e) => onCounterChange(e.target.value)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-        >
-          <option value="">-- Pilih Rekening Tujuan --</option>
-          {cashBanks
+      <Select
+        label="Rekening Tujuan Transfer"
+        value={counterAccountId}
+        onValueChange={onCounterChange}
+        options={[
+          { value: "", label: "-- Pilih Rekening Tujuan --" },
+          ...cashBanks
             .filter((c) => c.isActive && c.id !== cashBankAccountId)
-            .map((cb) => (
-              <option key={cb.id} value={cb.id}>
-                {cb.accountCode} — {cb.name}
-              </option>
-            ))}
-        </select>
-      </label>
+            .map((cb) => ({ value: cb.id, label: `${cb.accountCode} — ${cb.name}` })),
+        ]}
+      />
     );
   }
   return (
-    <label className="text-xs font-medium text-stone-700">
-      Kategori Transaksi
-      <select
-        required
-        value={categoryId}
-        onChange={(e) => onCategoryChange(e.target.value)}
-        className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-      >
-        <option value="">-- Pilih Kategori --</option>
-        {categories
+    <Select
+      label="Kategori Transaksi"
+      value={categoryId}
+      onValueChange={onCategoryChange}
+      options={[
+        { value: "", label: "-- Pilih Kategori --" },
+        ...categories
           .filter((c) => c.isActive && c.type === type)
-          .map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name} ({cat.accountCode})
-            </option>
-          ))}
-      </select>
-    </label>
+          .map((cat) => ({ value: cat.id, label: `${cat.name} (${cat.accountCode})` })),
+      ]}
+    />
   );
 }
 
@@ -98,49 +85,40 @@ export function PartyAndFundSelectors({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {!isTransfer && (
-        <label className="text-xs font-medium text-stone-700">
-          Klasifikasi Aset Neto (ISAK 35)
-          <select
-            value={netAssetClass}
-            onChange={(e) => onNetAssetChange(e.target.value as NetAssetClassValue)}
-            className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-          >
-            <option value="WITHOUT_RESTRICTION">Tanpa Pembatasan</option>
-            <option value="WITH_RESTRICTION">Dengan Pembatasan</option>
-          </select>
-        </label>
+        <Select
+          label="Klasifikasi Aset Neto (ISAK 35)"
+          value={netAssetClass}
+          onValueChange={(v) => onNetAssetChange(v as NetAssetClassValue)}
+          options={[
+            { value: "WITHOUT_RESTRICTION", label: "Tanpa Pembatasan" },
+            { value: "WITH_RESTRICTION", label: "Dengan Pembatasan" },
+          ]}
+        />
       )}
-      <label className="text-xs font-medium text-stone-700">
-        Pihak Terkait (Opsional)
-        <select
-          value={partyId}
-          onChange={(e) => onPartyChange(e.target.value)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-        >
-          <option value="">-- Tanpa Pihak --</option>
-          {parties.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="Pihak Terkait (Opsional)"
+        value={partyId}
+        onValueChange={onPartyChange}
+        options={[
+          { value: "", label: "-- Tanpa Pihak --" },
+          ...parties.map((p) => ({ value: p.id, label: p.name })),
+        ]}
+      />
       {!isTransfer && restrictedFunds.length > 0 && (
-        <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-          Dana Terikat (Opsional — untuk klasifikasi Terikat ISAK 35)
-          <select
+        <div className="sm:col-span-2">
+          <Select
+            label="Dana Terikat (Opsional — untuk klasifikasi Terikat ISAK 35)"
             value={restrictedFundId}
-            onChange={(e) => onFundChange(e.target.value)}
-            className="mt-1 w-full rounded border border-stone-300 px-2.5 py-2 text-sm"
-          >
-            <option value="">-- Tanpa Dana Terikat --</option>
-            {restrictedFunds.map((rf) => (
-              <option key={rf.id} value={rf.id}>
-                {rf.code} — {rf.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={onFundChange}
+            options={[
+              { value: "", label: "-- Tanpa Dana Terikat --" },
+              ...restrictedFunds.map((rf) => ({
+                value: rf.id,
+                label: `${rf.code} — ${rf.name}`,
+              })),
+            ]}
+          />
+        </div>
       )}
     </div>
   );

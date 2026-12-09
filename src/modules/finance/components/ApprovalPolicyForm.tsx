@@ -3,7 +3,10 @@
 import React, { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/shared/Button";
+import { Checkbox } from "@/components/shared/Checkbox";
+import { Input } from "@/components/shared/Input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Select } from "@/components/shared/Select";
 import { upsertApprovalPolicyAction } from "../actions/approval.action";
 import type { ApprovalAppliesToValue } from "../types";
 
@@ -64,71 +67,50 @@ export function ApprovalPolicyForm({
         e.preventDefault();
         void savePolicy();
       }}
-      className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-6"
+      className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-6"
     >
-      <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-        Nama Kebijakan
-        <input
+      <div className="sm:col-span-2">
+        <Input
+          label="Nama Kebijakan"
           required
           minLength={3}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Misal: Pengeluaran >= Rp 1 jt wajib Ketua"
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        />
-      </label>
-      <label className="text-xs font-medium text-stone-700">
-        Berlaku Untuk
-        <select
-          value={appliesTo}
-          onChange={(e) => setAppliesTo(e.target.value as ApprovalAppliesToValue)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        >
-          <option value="EXPENSE">EXPENSE</option>
-          <option value="INCOME">INCOME</option>
-          <option value="TRANSFER">TRANSFER</option>
-        </select>
-      </label>
-      <div>
-        <MoneyInput
-          label="Minimal (Rp)"
-          value={minAmount}
-          onChange={setMinAmount}
-          required
         />
       </div>
-      <div>
-        <MoneyInput
-          label="Maksimal (Opsional)"
-          value={maxAmount}
-          onChange={setMaxAmount}
+      <Select
+        label="Berlaku Untuk"
+        value={appliesTo}
+        onValueChange={(v) => setAppliesTo(v as ApprovalAppliesToValue)}
+        options={[
+          { value: "EXPENSE", label: "EXPENSE" },
+          { value: "INCOME", label: "INCOME" },
+          { value: "TRANSFER", label: "TRANSFER" },
+        ]}
+      />
+      <MoneyInput
+        label="Minimal (Rp)"
+        value={minAmount}
+        onChange={setMinAmount}
+        required
+      />
+      <MoneyInput label="Maksimal (Opsional)" value={maxAmount} onChange={setMaxAmount} />
+      <Select
+        label="Peran Penyetuju"
+        value={requiredRoleId}
+        onValueChange={setRequiredRoleId}
+        options={roles.map((r) => ({ value: r.id, label: r.name }))}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-6">
+        <Checkbox
+          checked={forbidSelfApproval}
+          onCheckedChange={setForbidSelfApproval}
+          label="Larang pemohon menyetujui pengajuannya sendiri (forbid_self_approval)"
         />
-      </div>
-      <label className="text-xs font-medium text-stone-700">
-        Peran Penyetuju
-        <select
-          value={requiredRoleId}
-          onChange={(e) => setRequiredRoleId(e.target.value)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        >
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex items-center justify-between sm:col-span-6">
-        <label className="flex items-center gap-2 text-xs text-stone-700">
-          <input
-            type="checkbox"
-            checked={forbidSelfApproval}
-            onChange={(e) => setForbidSelfApproval(e.target.checked)}
-          />
-          Larang pemohon menyetujui pengajuannya sendiri (forbid_self_approval)
-        </label>
-        <Button type="submit" disabled={busy}>
-          <ShieldCheck className="mr-1.5 h-4 w-4" /> Tambah Kebijakan
+        <Button type="submit" isLoading={busy}>
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          Tambah Kebijakan
         </Button>
       </div>
     </form>

@@ -3,13 +3,13 @@
 import React, { useState } from "react";
 import { Gift } from "lucide-react";
 import { Button } from "@/components/shared/Button";
+import { Checkbox } from "@/components/shared/Checkbox";
+import { DatePicker } from "@/components/shared/DatePicker";
+import { Input } from "@/components/shared/Input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Select } from "@/components/shared/Select";
 import { createInKindDonationAction } from "../actions/in-kind.action";
 import type { ChartOfAccountItem, NetAssetClassValue, PartyItem } from "../types";
-
-function optStr(v: string): string | null {
-  return v.trim() || null;
-}
 
 function buildInKindMsg(ok: boolean, isRec: boolean, jeNo?: string | null, err?: string) {
   if (!ok) return { ok: false, text: err ?? "Gagal mencatat donasi non-kas." };
@@ -58,12 +58,12 @@ export function InKindForm({
     setBusy(true);
     const res = await createInKindDonationAction({
       donationDate,
-      donorPartyId: optStr(donorPartyId),
+      donorPartyId: donorPartyId.trim() || null,
       description,
-      quantity: optStr(quantity),
-      unit: optStr(unit),
+      quantity: quantity.trim() || null,
+      unit: unit.trim() || null,
       estimatedValue: estimatedValue || "0",
-      valuationBasis: optStr(valuationBasis),
+      valuationBasis: valuationBasis.trim() || null,
       netAssetClass,
       isRecognized,
       assetAccountId: isRecognized ? assetAccountId : null,
@@ -84,137 +84,108 @@ export function InKindForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-6"
+      className="grid grid-cols-1 items-end gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-6"
     >
-      <label className="text-xs font-medium text-stone-700">
-        Tanggal
-        <input
-          type="date"
-          required
-          value={donationDate}
-          onChange={(e) => setDonationDate(e.target.value)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        />
-      </label>
-      <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-        Deskripsi Barang / Jasa
-        <input
+      <DatePicker
+        label="Tanggal"
+        value={donationDate}
+        onChange={setDonationDate}
+        required
+      />
+      <div className="sm:col-span-2">
+        <Input
+          label="Deskripsi Barang / Jasa"
           required
           minLength={3}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Misal: 40 paket sembako santunan"
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        />
-      </label>
-      <div>
-        <MoneyInput
-          label="Nilai Wajar (Rp)"
-          value={estimatedValue}
-          onChange={setEstimatedValue}
-          required
         />
       </div>
-      <label className="text-xs font-medium text-stone-700">
-        Kuantitas & Satuan
-        <div className="mt-1 flex gap-1">
-          <input
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            placeholder="40"
-            className="w-16 rounded border border-stone-300 px-2 py-1.5 text-sm"
-          />
-          <input
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-            placeholder="paket"
-            className="w-full rounded border border-stone-300 px-2 py-1.5 text-sm"
-          />
-        </div>
-      </label>
-      <label className="text-xs font-medium text-stone-700">
-        Donatur
-        <select
-          value={donorPartyId}
-          onChange={(e) => setDonorPartyId(e.target.value)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        >
-          <option value="">-- Anonim / Umum --</option>
-          {parties
+      <MoneyInput
+        label="Nilai Wajar (Rp)"
+        value={estimatedValue}
+        onChange={setEstimatedValue}
+        required
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <Input
+          label="Jumlah"
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+          placeholder="40"
+        />
+        <Input
+          label="Satuan"
+          value={unit}
+          onChange={(e) => setUnit(e.target.value)}
+          placeholder="paket"
+        />
+      </div>
+      <Select
+        label="Donatur"
+        value={donorPartyId}
+        onValueChange={setDonorPartyId}
+        options={[
+          { value: "", label: "-- Anonim / Umum --" },
+          ...parties
             .filter((p) => p.isDonor)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-        Dasar Penilaian Wajar
-        <input
+            .map((p) => ({ value: p.id, label: p.name })),
+        ]}
+      />
+      <div className="sm:col-span-2">
+        <Input
+          label="Dasar Penilaian Wajar"
           value={valuationBasis}
           onChange={(e) => setValuationBasis(e.target.value)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
         />
-      </label>
-      <label className="text-xs font-medium text-stone-700">
-        Klasifikasi Aset Neto
-        <select
-          value={netAssetClass}
-          onChange={(e) => setNetAssetClass(e.target.value as NetAssetClassValue)}
-          className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-        >
-          <option value="WITHOUT_RESTRICTION">Tanpa Pembatasan</option>
-          <option value="WITH_RESTRICTION">Dengan Pembatasan</option>
-        </select>
-      </label>
+      </div>
+      <Select
+        label="Klasifikasi Aset Neto"
+        value={netAssetClass}
+        onValueChange={(v) => setNetAssetClass(v as NetAssetClassValue)}
+        options={[
+          { value: "WITHOUT_RESTRICTION", label: "Tanpa Pembatasan" },
+          { value: "WITH_RESTRICTION", label: "Dengan Pembatasan" },
+        ]}
+      />
       <div className="flex items-center sm:col-span-3">
-        <label className="flex items-center gap-2 text-xs font-medium text-stone-800">
-          <input
-            type="checkbox"
-            checked={isRecognized}
-            onChange={(e) => setIsRecognized(e.target.checked)}
-          />
-          Diakui di Neraca &amp; Buku Besar (bila nonaktif hanya dicatat di CaLK)
-        </label>
+        <Checkbox
+          checked={isRecognized}
+          onCheckedChange={setIsRecognized}
+          label="Diakui di Neraca & Buku Besar (bila nonaktif hanya dicatat di CaLK)"
+        />
       </div>
       {isRecognized && (
         <>
-          <label className="text-xs font-medium text-stone-700 sm:col-span-3">
-            Akun Aset / Persediaan (Debit)
-            <select
-              required
+          <div className="sm:col-span-3">
+            <Select
+              label="Akun Aset / Persediaan (Debit)"
               value={assetAccountId}
-              onChange={(e) => setAssetAccountId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              {assetAccs.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-            Akun Pendapatan Non-Kas (Kredit)
-            <select
-              required
+              onValueChange={setAssetAccountId}
+              options={assetAccs.map((a) => ({
+                value: a.id,
+                label: `${a.code} — ${a.name}`,
+              }))}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Select
+              label="Akun Pendapatan Non-Kas (Kredit)"
               value={revenueAccountId}
-              onChange={(e) => setRevenueAccountId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              {revAccs.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setRevenueAccountId}
+              options={revAccs.map((a) => ({
+                value: a.id,
+                label: `${a.code} — ${a.name}`,
+              }))}
+            />
+          </div>
         </>
       )}
-      <div className="flex items-end justify-end sm:col-span-6">
-        <Button type="submit" disabled={busy}>
-          <Gift className="mr-1.5 h-4 w-4" /> Catat Donasi Non-Kas
+      <div className="flex justify-end sm:col-span-6">
+        <Button type="submit" isLoading={busy}>
+          <Gift className="h-4 w-4" aria-hidden="true" />
+          Catat Donasi Non-Kas
         </Button>
       </div>
     </form>

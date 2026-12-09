@@ -24,6 +24,13 @@ function isRouteActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function canSeeNavItem(item: NavItemDef, permissions: string[]): boolean {
+  if (item.anyPermissions && item.anyPermissions.length > 0) {
+    return item.anyPermissions.some((p) => permissions.includes(p));
+  }
+  return !item.permission || permissions.includes(item.permission);
+}
+
 function SidebarNavItem({
   item,
   active,
@@ -173,9 +180,7 @@ export function AdminSidebar({
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
         {ADMIN_NAV_GROUPS.map((group) => {
-          const items = group.items.filter(
-            (item) => !item.permission || permissions.includes(item.permission)
-          );
+          const items = group.items.filter((item) => canSeeNavItem(item, permissions));
           if (items.length === 0) return null;
           return (
             <div key={group.id} className="space-y-1">
