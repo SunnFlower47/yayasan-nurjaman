@@ -176,7 +176,7 @@ export function AdminSidebar({
     <aside
       aria-label="Navigasi panel pengurus"
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-card transition-all duration-150 lg:static lg:z-auto",
+        "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-card transition-all duration-150 lg:static lg:z-auto lg:h-full",
         mobileOpen ? "translate-x-0 shadow-lg" : "-translate-x-full lg:translate-x-0",
         collapsed ? "lg:w-16" : "w-64"
       )}

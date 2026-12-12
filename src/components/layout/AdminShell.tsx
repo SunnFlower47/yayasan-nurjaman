@@ -78,7 +78,7 @@ export function AdminShell({
           />
         )}
 
-        <div className="flex print:hidden">
+        <div className="lg:sticky lg:top-0 lg:h-screen lg:shrink-0 print:hidden">
           <AdminSidebar
             permissions={permissions}
             foundationName={foundationName}
@@ -91,15 +91,13 @@ export function AdminShell({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="print:hidden">
-            <AdminHeader
-              user={user}
-              roles={roles}
-              mobileOpen={mobileOpen}
-              onOpenMobileMenu={() => setMobileOpen(true)}
-              onLogout={onLogout}
-            />
-          </div>
+          <AdminHeader
+            user={user}
+            roles={roles}
+            mobileOpen={mobileOpen}
+            onOpenMobileMenu={() => setMobileOpen(true)}
+            onLogout={onLogout}
+          />
           <main
             id="main-content"
             tabIndex={-1}
