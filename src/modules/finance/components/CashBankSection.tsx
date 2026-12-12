@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Landmark, Plus } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
 import { upsertCashBankAccountAction } from "../actions/coa.action";
 import type { CashBankAccountItem, ChartOfAccountItem } from "../types";
 
@@ -23,9 +25,7 @@ export function CashBankSection({
   );
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"CASH" | "BANK">("BANK");
-  const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
-  const [holderName, setHolderName] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
@@ -39,9 +39,9 @@ export function CashBankSection({
       accountId,
       name,
       kind,
-      bankName: bankName || null,
+      bankName: null,
       accountNumber: accountNumber || null,
-      holderName: holderName || null,
+      holderName: null,
       isActive: true,
     });
     setBusy(false);
@@ -53,22 +53,20 @@ export function CashBankSection({
     });
     if (res.success) {
       setName("");
-      setBankName("");
       setAccountNumber("");
-      setHolderName("");
       router.refresh();
     }
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
       <div className="flex items-center gap-2">
-        <Landmark className="h-5 w-5 text-emerald-800" />
+        <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
         <div>
-          <h2 className="text-base font-semibold text-stone-900">
+          <h2 className="text-base font-semibold text-foreground">
             Akun Kas &amp; Rekening Bank Yayasan
           </h2>
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-muted-foreground">
             Nomor rekening terenkripsi AES-256-GCM dan ditampilkan tersamar.
           </p>
         </div>
@@ -78,9 +76,9 @@ export function CashBankSection({
         <Alert variant={feedback.ok ? "success" : "danger"}>{feedback.msg}</Alert>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-stone-200">
+      <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full text-left text-xs">
-          <thead className="bg-stone-50 text-stone-600">
+          <thead className="bg-muted/60 text-muted-foreground">
             <tr>
               <th className="px-3 py-2">Akun COA</th>
               <th className="px-3 py-2">Nama Kas / Rekening</th>
@@ -89,7 +87,7 @@ export function CashBankSection({
               <th className="px-3 py-2">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-border">
             {cashBanks.map((cb) => (
               <tr key={cb.id}>
                 <td className="px-3 py-2 font-mono">{cb.accountCode}</td>
@@ -109,45 +107,49 @@ export function CashBankSection({
       {canManage && eligibleAccounts.length > 0 && (
         <form
           onSubmit={(e) => void handleAdd(e)}
-          className="grid grid-cols-1 gap-3 rounded-lg border border-stone-200 bg-stone-50 p-4 sm:grid-cols-6"
+          className="bg-muted/40 grid grid-cols-1 items-end gap-3 rounded-md border border-border p-4 sm:grid-cols-6"
         >
-          <select
-            aria-label="Akun COA Kas/Bank"
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-            className="rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
-          >
-            {eligibleAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.code} — {a.name}
-              </option>
-            ))}
-          </select>
-          <input
+          <div className="sm:col-span-2">
+            <Select
+              label="Akun COA Kas/Bank"
+              ariaLabel="Akun COA Kas/Bank"
+              value={accountId}
+              onValueChange={setAccountId}
+              options={eligibleAccounts.map((a) => ({
+                value: a.id,
+                label: `${a.code} — ${a.name}`,
+              }))}
+            />
+          </div>
+          <Input
+            label="Nama Kas / Rekening"
             required
             placeholder="Nama kas/rekening..."
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
           />
-          <select
-            aria-label="Jenis Kas/Bank"
+          <Select
+            label="Jenis Kas/Bank"
+            ariaLabel="Jenis Kas/Bank"
             value={kind}
-            onChange={(e) => setKind(e.target.value as "CASH" | "BANK")}
-            className="rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
-          >
-            <option value="CASH">CASH</option>
-            <option value="BANK">BANK</option>
-          </select>
-          <input
-            placeholder="No. Rekening (terenkripsi)"
+            onValueChange={(v) => setKind(v as "CASH" | "BANK")}
+            options={[
+              { value: "CASH", label: "CASH" },
+              { value: "BANK", label: "BANK" },
+            ]}
+          />
+          <Input
+            label="No. Rekening (Terenkripsi)"
+            placeholder="Opsional"
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
-            className="rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
           />
-          <Button type="submit" size="sm" isLoading={busy}>
-            <Plus className="h-3.5 w-3.5" /> Tambah Rekening
-          </Button>
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" isLoading={busy}>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Tambah Rekening
+            </Button>
+          </div>
         </form>
       )}
     </div>

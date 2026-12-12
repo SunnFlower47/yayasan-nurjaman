@@ -35,29 +35,29 @@ erDiagram
 
 ### members
 
-| Kolom                | Tipe    | Null  | Keterangan                                                                     |
-| :------------------- | :------ | :---- | :----------------------------------------------------------------------------- |
-| `member_no`          | text    | Tidak | Unik, nomor registrasi anggota                                                 |
-| `full_name`          | text    | Tidak | Nama lengkap                                                                   |
-| `gender`             | enum    | Ya    | L, P                                                                           |
-| `birth_place`        | text    | Ya    | Tempat lahir                                                                   |
-| `birth_date`         | date    | Ya    | Tanggal lahir                                                                  |
-| `nik_enc`            | bytea   | Ya    | [enc] NIK terenkripsi AES-256-GCM                                              |
-| `nik_blind_index`    | text    | Ya    | HMAC-SHA256 dengan kunci rahasia terpisah untuk pencarian persis. Unik parsial |
-| `address`            | text    | Ya    | Alamat domisili                                                                |
-| `phone`              | text    | Ya    | Nomor telepon / WhatsApp                                                       |
-| `email`              | text    | Ya    | Alamat surel                                                                   |
-| `photo_asset_id`     | uuid    | Ya    | FK → media_assets (foto profil anggota)                                        |
-| `kta_no`             | text    | Ya    | Nomor Kartu Tanda Anggota (KTA). Unik parsial, berbeda dari member_no          |
-| `kta_status`         | enum    | Tidak | NOT_ISSUED (KTA belum dibuat), ISSUED (KTA sudah dibuat). Default NOT_ISSUED   |
-| `kta_issued_on`      | date    | Ya    | Tanggal penerbitan KTA                                                         |
-| `kta_photo_asset_id` | uuid    | Ya    | FK → media_assets. Foto KTA hasil scan, visibility wajib PRIVATE               |
-| `status`             | enum    | Tidak | ACTIVE, INACTIVE, RESIGNED                                                     |
-| `joined_on`          | date    | Tidak | Tanggal bergabung                                                              |
-| `left_on`            | date    | Ya    | CHECK left_on ≥ joined_on                                                      |
-| `show_public`        | boolean | Tidak | Tampil di direktori publik (default false)                                     |
-| `notes`              | text    | Ya    | Catatan internal sekretariat                                                   |
-| `version`            | int     | Tidak | Default 1. Optimistic locking saat pembaruan profil dan status KTA anggota     |
+| Kolom                | Tipe    | Null  | Keterangan                                                                                                                                                        |
+| :------------------- | :------ | :---- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member_no`          | text    | Tidak | Unik, nomor registrasi anggota                                                                                                                                    |
+| `full_name`          | text    | Tidak | Nama lengkap                                                                                                                                                      |
+| `gender`             | enum    | Ya    | L, P                                                                                                                                                              |
+| `birth_place`        | text    | Ya    | Tempat lahir                                                                                                                                                      |
+| `birth_date`         | date    | Ya    | Tanggal lahir                                                                                                                                                     |
+| `nik_enc`            | bytea   | Ya    | [enc] NIK terenkripsi AES-256-GCM                                                                                                                                 |
+| `nik_blind_index`    | text    | Ya    | HMAC-SHA256 dengan kunci rahasia terpisah untuk pencarian persis. Unik parsial                                                                                    |
+| `address`            | text    | Ya    | Alamat domisili                                                                                                                                                   |
+| `phone`              | text    | Ya    | Nomor telepon / WhatsApp                                                                                                                                          |
+| `email`              | text    | Ya    | Alamat surel                                                                                                                                                      |
+| `photo_asset_id`     | uuid    | Ya    | FK → media_assets (foto profil anggota)                                                                                                                           |
+| `kta_no`             | text    | Ya    | Nomor Kartu Tanda Anggota (KTA). Unik parsial, berbeda dari member_no                                                                                             |
+| `kta_status`         | enum    | Tidak | NOT_ISSUED (Belum dibuat), IN_PROCESS (Sedang diproses/dibuat), READY_PICKUP (Selesai cetak, belum diambil), ISSUED (Sudah terbit/diserahkan). Default NOT_ISSUED |
+| `kta_issued_on`      | date    | Ya    | Tanggal penerbitan KTA                                                                                                                                            |
+| `kta_photo_asset_id` | uuid    | Ya    | FK → media_assets. Foto KTA hasil scan, visibility wajib PRIVATE                                                                                                  |
+| `status`             | enum    | Tidak | ACTIVE, INACTIVE, RESIGNED                                                                                                                                        |
+| `joined_on`          | date    | Tidak | Tanggal bergabung                                                                                                                                                 |
+| `left_on`            | date    | Ya    | CHECK left_on ≥ joined_on                                                                                                                                         |
+| `show_public`        | boolean | Tidak | Tampil di direktori publik (default false)                                                                                                                        |
+| `notes`              | text    | Ya    | Catatan internal sekretariat                                                                                                                                      |
+| `version`            | int     | Tidak | Default 1. Optimistic locking saat pembaruan profil dan status KTA anggota                                                                                        |
 
 _Catatan: SD, v. Foto KTA yang diunggah berstatus PRIVATE pada media_assets. Aturan integritas tambahan: CHECK (kta_status <> 'ISSUED' OR kta_issued_on IS NOT NULL)._
 

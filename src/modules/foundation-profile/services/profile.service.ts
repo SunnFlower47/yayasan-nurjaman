@@ -149,6 +149,17 @@ export class FoundationProfileService {
     return mapPublicProfile(profile, missions, socials);
   }
 
+  async getBrandingInfo(): Promise<{ name: string; logoUrl: string | null }> {
+    const row = await this.repository.getBrandingRecord();
+    if (!row) {
+      return { name: "Yayasan Nurjaman Bongas Purwakarta", logoUrl: null };
+    }
+    return {
+      name: row.name,
+      logoUrl: resolveAssetUrl(row.logoStorageKey ?? undefined),
+    };
+  }
+
   async updateProfile(
     input: UpdateFoundationProfileInput,
     actor: { id: string; username: string },

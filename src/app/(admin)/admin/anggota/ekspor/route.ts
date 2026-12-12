@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ForbiddenError } from "@/lib/errors";
+import { buildExportHttpResponse } from "@/lib/export-documents";
 import {
   getClientIp,
   ReauthRequiredError,
@@ -62,9 +63,52 @@ async function authorizeExport(
 }
 
 function parseExportParams(sp: URLSearchParams) {
-  const keys = ["search", "status", "positionId", "ktaStatus", "includeNik"] as const;
+  const keys = [
+    "search",
+    "status",
+    "positionId",
+    "ktaStatus",
+    "includeNik",
+    "fileFormat",
+  ] as const;
   const raw = Object.fromEntries(keys.map((k) => [k, sp.get(k) ?? undefined]));
   return exportMembersQuerySchema.safeParse(raw);
+}
+
+const COMPACT_DOC_HEADERS = [
+  "No. Anggota",
+  "Nama Lengkap",
+  "L/P",
+  "NIK",
+  "Telepon",
+  "Status",
+  "No. KTA",
+  "Tgl Gabung",
+  "Jabatan Aktif",
+];
+
+function toCompactRows(rows: string[][]): string[][] {
+  return rows.map((r) => [
+    r[0] ?? "",
+    r[1] ?? "",
+    r[2] ?? "",
+    r[5] ?? "",
+    r[7] ?? "",
+    r[9] ?? "",
+    r[10] ?? "",
+    r[13] ?? "",
+    r[15] ?? "",
+  ]);
+}
+
+function buildActor(request: NextRequest, ctx: PermissionContext) {
+  return {
+    actorUserId: ctx.sessionWithUser.userId,
+    actorUsername: ctx.sessionWithUser.user.username,
+    ip: getClientIp(request.headers),
+    userAgent: request.headers.get("user-agent") ?? undefined,
+    requestId: request.headers.get("x-request-id") ?? undefined,
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -80,23 +124,39 @@ export async function GET(request: NextRequest) {
   const auth = await authorizeExport(includeNik);
   if (!auth.ok) return auth.response;
 
-  const userAgent = request.headers.get("user-agent");
-  const requestId = request.headers.get("x-request-id");
-  const csvBody = await memberCsvService.exportMembersCsv({
+  const format = parsed.data.fileFormat;
+  const actor = buildActor(request, auth.ctx);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  const fileBaseName = includeNik
+    ? `anggota-ynbp-dengan-nik-${dateTag}`
+    : `anggota-ynbp-${dateTag}`;
+
+  if (format === "csv") {
+    const csvBody = await memberCsvService.exportMembersCsv({
+      query: parsed.data,
+      includeNik,
+      actor,
+    });
+    return csvAttachment(csvBody, `${fileBaseName}.csv`);
+  }
+
+  const dataset = await memberCsvService.exportMembersDataset({
     query: parsed.data,
     includeNik,
-    actor: {
-      actorUserId: auth.ctx.sessionWithUser.userId,
-      actorUsername: auth.ctx.sessionWithUser.user.username,
-      ip: getClientIp(request.headers),
-      userAgent: userAgent ?? undefined,
-      requestId: requestId ?? undefined,
-    },
+    formatLabel: format,
+    actor,
   });
 
-  const dateTag = new Date().toISOString().slice(0, 10);
-  const fileName = includeNik
-    ? `anggota-ynbp-dengan-nik-${dateTag}.csv`
-    : `anggota-ynbp-${dateTag}.csv`;
-  return csvAttachment(csvBody, fileName);
+  const isDocReport = format === "pdf" || format === "docx";
+  return buildExportHttpResponse({
+    format,
+    fileBaseName,
+    input: {
+      title: "Daftar Anggota Yayasan Nurjaman Bongas Purwakarta",
+      subtitle: `Total ${dataset.rows.length} anggota | Status: ${parsed.data.status}`,
+      sheetName: "Data Anggota",
+      headers: isDocReport ? COMPACT_DOC_HEADERS : dataset.headers,
+      rows: isDocReport ? toCompactRows(dataset.rows) : dataset.rows,
+    },
+  });
 }

@@ -17,6 +17,8 @@ enum Gender {
 
 enum KtaStatus {
   NOT_ISSUED
+  IN_PROCESS
+  READY_PICKUP
   ISSUED
 
   @@map("kta_status")

@@ -10,6 +10,7 @@ import {
   Checkbox,
   Input,
   PageHeader,
+  getButtonClasses,
   useToast,
 } from "@/components/shared";
 import { createUserAction } from "../actions/user-mutations.action";
@@ -90,7 +91,7 @@ export function CreateUserPageView({
         icon={<UserPlus className="h-5 w-5" />}
       />
 
-      <div className="max-w-2xl rounded-lg border border-border bg-card p-6">
+      <div className="w-full rounded-lg border border-border bg-card p-6">
         {error && (
           <Alert variant="danger" className="mb-4">
             {error}
@@ -161,7 +162,7 @@ export function CreateUserPageView({
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <Link
               href="/admin/pengguna"
-              className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground hover:bg-neutral-50"
+              className={getButtonClasses({ variant: "outline" })}
             >
               Batal
             </Link>

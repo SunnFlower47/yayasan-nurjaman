@@ -1,6 +1,6 @@
 export type MemberGender = "L" | "P";
 export type MemberStatusType = "ACTIVE" | "INACTIVE" | "RESIGNED";
-export type KtaStatusType = "NOT_ISSUED" | "ISSUED";
+export type KtaStatusType = "NOT_ISSUED" | "IN_PROCESS" | "READY_PICKUP" | "ISSUED";
 export type PositionCategoryType =
   "PEMBINA" | "PENGURUS" | "PENGAWAS" | "ANGGOTA" | "LAINNYA";
 

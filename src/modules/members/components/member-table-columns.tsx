@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { formatKtaTableText, KTA_STATUS_META } from "../lib/kta-status";
 import type { MemberSummaryItem } from "../types";
 
 const STATUS_BADGE: Record<
@@ -59,11 +60,14 @@ export const MEMBER_TABLE_COLUMNS: ColumnDef<MemberSummaryItem>[] = [
   {
     key: "kta",
     header: "KTA",
-    render: (m) => (
-      <StatusBadge variant={m.ktaStatus === "ISSUED" ? "success" : "warning"}>
-        {m.ktaStatus === "ISSUED" ? `Terbit (${m.ktaNo || "-"})` : "Belum Dibuat"}
-      </StatusBadge>
-    ),
+    render: (m) => {
+      const meta = KTA_STATUS_META[m.ktaStatus];
+      return (
+        <StatusBadge variant={meta.variant}>
+          {formatKtaTableText(m.ktaStatus, m.ktaNo)}
+        </StatusBadge>
+      );
+    },
   },
   {
     key: "status",

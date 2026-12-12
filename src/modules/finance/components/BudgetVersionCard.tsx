@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/shared/Button";
+import { Input } from "@/components/shared/Input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Select } from "@/components/shared/Select";
 import { formatRupiah } from "@/lib/money";
 import {
   approveBudgetVersionAction,
@@ -68,66 +70,55 @@ export function BudgetVersionCard({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div>
-          <h3 className="text-base font-semibold text-stone-900">
+          <h3 className="text-base font-semibold text-foreground">
             {version.name} — Tahun {version.fiscalYearCode} (Revisi v{version.versionNo})
           </h3>
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-muted-foreground">
             Status: <span className="font-semibold">{version.status}</span> • Total Pagu:{" "}
-            <span className="font-mono font-semibold text-stone-800">
+            <span className="font-mono font-semibold tabular-nums text-foreground">
               {formatRupiah(version.totalBudget)}
             </span>
           </p>
         </div>
         {editable && (
-          <Button size="sm" disabled={busy} onClick={handleApprove}>
-            <Lock className="mr-1.5 h-3.5 w-3.5" /> Kunci &amp; Setujui Pagu
+          <Button size="sm" isLoading={busy} onClick={handleApprove}>
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            Kunci &amp; Setujui Pagu
           </Button>
         )}
       </div>
 
       {editable && (
-        <form onSubmit={handleAddLine} className="grid grid-cols-1 gap-2 sm:grid-cols-5">
-          <label className="text-xs font-medium text-stone-700 sm:col-span-2">
-            Akun COA
-            <select
-              required
+        <form
+          onSubmit={handleAddLine}
+          className="grid grid-cols-1 items-end gap-3 sm:grid-cols-5"
+        >
+          <div className="sm:col-span-2">
+            <Select
+              label="Akun COA"
               value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2 py-1.5 text-xs"
-            >
-              <option value="">-- Pilih Akun Pendapatan/Beban --</option>
-              {postable.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Bulan (Opsional)
-            <input
-              type="number"
-              min={1}
-              max={12}
-              value={periodNo}
-              onChange={(e) => setPeriodNo(e.target.value)}
-              placeholder="Setahun"
-              className="mt-1 w-full rounded border border-stone-300 px-2 py-1.5 text-xs"
-            />
-          </label>
-          <div>
-            <MoneyInput
-              label="Nominal Pagu"
-              value={amount}
-              onChange={setAmount}
-              required
+              onValueChange={setAccountId}
+              options={[
+                { value: "", label: "-- Pilih Akun Pendapatan/Beban --" },
+                ...postable.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+              ]}
             />
           </div>
-          <div className="flex items-end justify-end">
-            <Button type="submit" size="sm" disabled={busy}>
+          <Input
+            label="Bulan (Opsional)"
+            type="number"
+            min={1}
+            max={12}
+            value={periodNo}
+            onChange={(e) => setPeriodNo(e.target.value)}
+            placeholder="Setahun"
+          />
+          <MoneyInput label="Nominal Pagu" value={amount} onChange={setAmount} required />
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" isLoading={busy}>
               Simpan Pagu
             </Button>
           </div>
@@ -136,7 +127,7 @@ export function BudgetVersionCard({
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-stone-200 bg-stone-50 text-stone-600">
+          <thead className="bg-muted/60 border-b border-border text-muted-foreground">
             <tr>
               <th className="px-3 py-2">Akun COA</th>
               <th className="px-3 py-2">Periode</th>
@@ -145,7 +136,7 @@ export function BudgetVersionCard({
               <th className="px-3 py-2 text-right">Sisa Pagu</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-border">
             {version.lines.map((ln) => (
               <tr key={ln.id}>
                 <td className="px-3 py-2 font-mono">
@@ -154,13 +145,13 @@ export function BudgetVersionCard({
                 <td className="px-3 py-2">
                   {ln.periodNo ? `Bulan ${ln.periodNo}` : "Setahun"}
                 </td>
-                <td className="px-3 py-2 text-right font-mono">
+                <td className="px-3 py-2 text-right font-mono tabular-nums">
                   {formatRupiah(ln.budgetAmount)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono">
+                <td className="px-3 py-2 text-right font-mono tabular-nums">
                   {formatRupiah(ln.actualAmount)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono font-semibold text-emerald-800">
+                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-primary">
                   {formatRupiah(ln.remainingAmount)}
                 </td>
               </tr>

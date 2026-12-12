@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { Skeleton } from "@/components/shared";
 import { LoginForm, getCurrentUser, twoFactorService } from "@/modules/auth";
-import { foundationProfileService } from "@/modules/foundation-profile";
+import { getCachedBrandingInfo } from "@/modules/foundation-profile";
 
 export const metadata: Metadata = {
   title: "Masuk ke Panel Pengurus | Yayasan Nurjaman Bongas Purwakarta",
@@ -24,9 +24,7 @@ export default async function MasukPage() {
     redirect("/admin");
   }
 
-  const publicInfo = await foundationProfileService
-    .getPublicProfileInfo()
-    .catch(() => null);
+  const publicInfo = await getCachedBrandingInfo().catch(() => null);
 
   return (
     <AuthShell

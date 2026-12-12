@@ -8,11 +8,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
 import { Alert } from "@/components/shared/Alert";
-import {
-  ReauthDialog,
-  type ReauthenticateHandler,
-} from "@/components/shared/ReauthDialog";
-import { checkExportNikReauthAction } from "../actions/member-csv.action";
+import type { ReauthenticateHandler } from "@/components/shared/ReauthDialog";
 import { searchMemberByNikAction } from "../actions/member-nik.action";
 import type {
   MemberPositionItem,
@@ -34,7 +30,7 @@ interface MemberTableViewProps {
     canViewNik: boolean;
   };
   notIssuedKtaCount: number;
-  onReauthenticate: ReauthenticateHandler;
+  onReauthenticate?: ReauthenticateHandler | undefined;
 }
 
 function buildMembersUrl(
@@ -68,14 +64,12 @@ export function MemberTableView({
   filters,
   permissions,
   notIssuedKtaCount,
-  onReauthenticate,
 }: MemberTableViewProps) {
   const router = useRouter();
   const [search, setSearch] = useState(filters.search);
   const [nikInput, setNikInput] = useState("");
   const [nikMatches, setNikMatches] = useState<MemberSummaryItem[] | null>(null);
   const [nikFeedback, setNikFeedback] = useState<string | null>(null);
-  const [reauthOpen, setReauthOpen] = useState(false);
 
   function pushQuery(
     next: Partial<{
@@ -110,29 +104,6 @@ export function MemberTableView({
     }
   }
 
-  function triggerFullNikCsvDownload() {
-    const params = new URLSearchParams();
-    if (filters.search.trim()) params.set("search", filters.search.trim());
-    if (filters.status !== "ALL") params.set("status", filters.status);
-    if (filters.positionId !== "ALL") params.set("positionId", filters.positionId);
-    if (filters.ktaStatus !== "ALL") params.set("ktaStatus", filters.ktaStatus);
-    params.set("includeNik", "true");
-    window.location.assign(`/admin/anggota/ekspor?${params.toString()}`);
-  }
-
-  async function handleExportWithNik() {
-    const check = await checkExportNikReauthAction();
-    if (check.requiresReauth) {
-      setReauthOpen(true);
-      return;
-    }
-    if (!check.success) {
-      setNikFeedback(check.error ?? "Tidak diizinkan mengekspor NIK.");
-      return;
-    }
-    triggerFullNikCsvDownload();
-  }
-
   const shownItems = nikMatches ?? result.items;
 
   return (
@@ -149,14 +120,12 @@ export function MemberTableView({
             canCreate={permissions.canCreate}
             canImport={permissions.canImport}
             canExport={permissions.canExport}
-            canViewNik={permissions.canViewNik}
             onToggleNotIssued={() =>
               pushQuery({
                 ktaStatus: filters.ktaStatus === "NOT_ISSUED" ? "ALL" : "NOT_ISSUED",
                 page: 1,
               })
             }
-            onExportWithNik={() => void handleExportWithNik()}
           />
         }
       />
@@ -225,16 +194,6 @@ export function MemberTableView({
               }
             : undefined
         }
-      />
-
-      <ReauthDialog
-        open={reauthOpen}
-        onClose={() => setReauthOpen(false)}
-        onReauthenticate={onReauthenticate}
-        onSuccess={async () => {
-          setReauthOpen(false);
-          triggerFullNikCsvDownload();
-        }}
       />
     </div>
   );

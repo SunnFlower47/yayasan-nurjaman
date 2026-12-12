@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import { BadgeCheck, Trash2, Upload } from "lucide-react";
+import { BadgeCheck, Clock, PackageCheck, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/shared/Button";
 import { Input } from "@/components/shared/Input";
 import { Select } from "@/components/shared/Select";
 import { DatePicker } from "@/components/shared/DatePicker";
+import { KTA_STATUS_OPTIONS } from "../lib/kta-status";
 import type { KtaStatusType } from "../types";
 
 export function KtaFormSection(p: {
@@ -18,7 +19,7 @@ export function KtaFormSection(p: {
   onStatus: (v: KtaStatusType) => void;
   onNo: (v: string) => void;
   onDate: (v: string) => void;
-  onMarkIssued: () => void;
+  onQuickTransition: (target: KtaStatusType) => void;
   onSave: () => void;
 }) {
   return (
@@ -30,10 +31,7 @@ export function KtaFormSection(p: {
           disabled={!p.canManageKta || p.busy}
           value={p.status}
           onValueChange={(val) => p.onStatus(val as KtaStatusType)}
-          options={[
-            { value: "NOT_ISSUED", label: "Belum Dibuat" },
-            { value: "ISSUED", label: "Sudah Terbit" },
-          ]}
+          options={KTA_STATUS_OPTIONS}
         />
         <Input
           label="Nomor KTA (Opsional)"
@@ -42,10 +40,10 @@ export function KtaFormSection(p: {
           value={p.noValue}
           onChange={(e) => p.onNo(e.target.value)}
           placeholder="Kosongkan untuk nomor otomatis"
-          helperText="Kosongkan untuk mengisi otomatis sesuai format di Pengaturan saat terbit."
+          helperText="Kosongkan untuk mengisi otomatis sesuai format di Pengaturan saat selesai/terbit."
         />
         <DatePicker
-          label="Tanggal Terbit"
+          label="Tanggal Terbit / Diambil"
           disabled={!p.canManageKta || p.busy}
           value={p.issuedOn}
           onChange={p.onDate}
@@ -54,8 +52,37 @@ export function KtaFormSection(p: {
 
       {p.canManageKta && (
         <div className="flex flex-wrap gap-2">
+          {p.ktaStatus === "NOT_ISSUED" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isLoading={p.busy}
+              onClick={() => p.onQuickTransition("IN_PROCESS")}
+            >
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              Tandai Sedang Dibuat
+            </Button>
+          )}
+          {(p.ktaStatus === "NOT_ISSUED" || p.ktaStatus === "IN_PROCESS") && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isLoading={p.busy}
+              onClick={() => p.onQuickTransition("READY_PICKUP")}
+            >
+              <PackageCheck className="h-4 w-4" aria-hidden="true" />
+              Selesai (Belum Diambil)
+            </Button>
+          )}
           {p.ktaStatus !== "ISSUED" && (
-            <Button type="button" size="sm" isLoading={p.busy} onClick={p.onMarkIssued}>
+            <Button
+              type="button"
+              size="sm"
+              isLoading={p.busy}
+              onClick={() => p.onQuickTransition("ISSUED")}
+            >
               <BadgeCheck className="h-4 w-4" aria-hidden="true" />
               Tandai KTA Sudah Dibuat
             </Button>

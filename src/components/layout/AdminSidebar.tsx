@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Loader2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Tooltip } from "@/components/shared";
 import { cn } from "@/lib/class-names";
 import { ADMIN_NAV_GROUPS, type NavItemDef } from "./nav-groups";
@@ -24,37 +24,50 @@ function isRouteActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function canSeeNavItem(item: NavItemDef, permissions: string[]): boolean {
+  if (item.anyPermissions && item.anyPermissions.length > 0) {
+    return item.anyPermissions.some((p) => permissions.includes(p));
+  }
+  return !item.permission || permissions.includes(item.permission);
+}
+
+function resolveNavIconClass(active: boolean, pending: boolean): string {
+  if (pending) return "animate-spin text-primary";
+  return active ? "text-primary" : "text-muted-foreground";
+}
+
 function SidebarNavItem({
   item,
   active,
+  pending,
   collapsed,
   onNavigate,
 }: {
   item: NavItemDef;
   active: boolean;
+  pending: boolean;
   collapsed: boolean;
   onNavigate: () => void;
 }) {
-  const Icon = item.icon;
+  const Icon = pending ? Loader2 : item.icon;
+  const highlighted = active || pending;
   const linkEl = (
     <Link
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
+      aria-busy={pending || undefined}
       aria-label={collapsed ? item.name : undefined}
       className={cn(
         "flex items-center rounded-md border-l-2 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         collapsed ? "justify-center px-2" : "gap-3 px-3",
-        active
+        highlighted
           ? "border-primary bg-primary-50 font-semibold text-primary-900"
           : "border-transparent font-medium text-neutral-700 hover:bg-neutral-100 hover:text-foreground"
       )}
     >
       <Icon
-        className={cn(
-          "h-4 w-4 shrink-0",
-          active ? "text-primary" : "text-muted-foreground"
-        )}
+        className={cn("h-4 w-4 shrink-0", resolveNavIconClass(active, pending))}
         strokeWidth={1.75}
         aria-hidden="true"
       />
@@ -152,7 +165,12 @@ export function AdminSidebar({
   onCloseMobile,
 }: AdminSidebarProps) {
   const pathname = usePathname();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const effectiveLogo = logoUrl || "/brand/logo-yayasan-nurjaman.png";
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   return (
     <aside
@@ -163,6 +181,12 @@ export function AdminSidebar({
         collapsed ? "lg:w-16" : "w-64"
       )}
     >
+      {pendingHref && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 top-0 z-[70] h-0.5 animate-pulse bg-primary"
+        />
+      )}
       <SidebarBrandBar
         effectiveLogo={effectiveLogo}
         foundationName={foundationName}
@@ -173,9 +197,7 @@ export function AdminSidebar({
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
         {ADMIN_NAV_GROUPS.map((group) => {
-          const items = group.items.filter(
-            (item) => !item.permission || permissions.includes(item.permission)
-          );
+          const items = group.items.filter((item) => canSeeNavItem(item, permissions));
           if (items.length === 0) return null;
           return (
             <div key={group.id} className="space-y-1">
@@ -184,15 +206,22 @@ export function AdminSidebar({
                   {group.label}
                 </p>
               )}
-              {items.map((item) => (
-                <SidebarNavItem
-                  key={item.href}
-                  item={item}
-                  active={isRouteActive(pathname, item.href)}
-                  collapsed={collapsed}
-                  onNavigate={onCloseMobile}
-                />
-              ))}
+              {items.map((item) => {
+                const active = isRouteActive(pathname, item.href);
+                return (
+                  <SidebarNavItem
+                    key={item.href}
+                    item={item}
+                    active={active}
+                    pending={pendingHref === item.href && !active}
+                    collapsed={collapsed}
+                    onNavigate={() => {
+                      if (!active) setPendingHref(item.href);
+                      onCloseMobile();
+                    }}
+                  />
+                );
+              })}
             </div>
           );
         })}

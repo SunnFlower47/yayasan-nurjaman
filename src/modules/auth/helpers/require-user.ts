@@ -4,6 +4,7 @@
  * Menegakkan 2FA TOTP wajib untuk seluruh akun (mfa_verified_at IS NOT NULL).
  */
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AUTH_COOKIE_NAME_DEV, AUTH_COOKIE_NAME_PROD } from "../constants";
@@ -17,6 +18,12 @@ export function getSessionCookieName(): string {
     : AUTH_COOKIE_NAME_DEV;
 }
 
+const validateSessionCached = cache(
+  async (token: string): Promise<SessionWithUser | null> => {
+    return sessionService.validateSession(token);
+  }
+);
+
 export async function getCurrentUser(): Promise<SessionWithUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(getSessionCookieName())?.value;
@@ -25,7 +32,7 @@ export async function getCurrentUser(): Promise<SessionWithUser | null> {
     return null;
   }
 
-  return sessionService.validateSession(token);
+  return validateSessionCached(token);
 }
 
 export interface RequireUserOptions {

@@ -27,6 +27,24 @@ export class FoundationProfileRepository {
     });
   }
 
+  async getBrandingRecord(): Promise<{
+    name: string;
+    logoStorageKey: string | null;
+  } | null> {
+    const row = await this.prisma.foundationProfile.findUnique({
+      where: { id: 1 },
+      select: {
+        name: true,
+        logoAsset: { select: { storageKey: true } },
+      },
+    });
+    if (!row) return null;
+    return {
+      name: row.name,
+      logoStorageKey: row.logoAsset?.storageKey ?? null,
+    };
+  }
+
   async updateProfile(
     data: Prisma.FoundationProfileUpdateInput,
     expectedVersion: number

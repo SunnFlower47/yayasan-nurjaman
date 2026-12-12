@@ -152,48 +152,60 @@ test.describe("E2E Tambah Anggota (Jabatan + KTA) & Pengaturan Format KTA", () =
     const page = await ctx.newPage();
 
     await page.goto("/admin/anggota");
-    await page.getByRole("button", { name: /Tambah Anggota/i }).click();
+    await page.getByRole("link", { name: /Tambah Anggota/i }).click();
 
     const autoName = `Anggota Auto KtaFlow_${suffix}`;
     await page.locator('input[name="fullName"]').fill(autoName);
-    const sekretarisOpt = await page
-      .locator('select[name="positionId"] option')
-      .filter({ hasText: /Sekretaris/i })
+    await page.locator('input[name="birthPlace"]').fill("Purwakarta");
+    await page.getByRole("combobox", { name: /Jabatan Awal/i }).click();
+    await page
+      .getByRole("option", { name: /Sekretaris/i })
       .first()
-      .getAttribute("value");
-    expect(sekretarisOpt).toBeTruthy();
-    await page.locator('select[name="positionId"]').selectOption(sekretarisOpt!);
+      .click();
     await page.locator('input[name="decreeRef"]').fill(`SK-E2E-${suffix}`);
     await page.getByRole("button", { name: /Simpan Anggota/i }).click();
 
-    await expect(page.getByText(autoName)).toBeVisible({ timeout: 10000 });
     const autoRow = page.locator("tr", { hasText: autoName });
+    await expect(autoRow).toBeVisible({ timeout: 10000 });
     await expect(autoRow.getByText(/Sekretaris/i)).toBeVisible();
     await expect(autoRow.getByText(/Belum Dibuat/i)).toBeVisible();
 
     await autoRow.getByRole("link", { name: autoName }).click();
     await expect(page).toHaveURL(/\/admin\/anggota\//);
 
-    // Terbitkan KTA dengan Nomor KTA dibiarkan kosong -> otomatis mengikuti Pengaturan
+    // Alur siklus KTA: Sedang Dibuat -> Selesai (Belum Diambil) -> Terbit (nomor otomatis konsisten)
+    await page.getByRole("button", { name: /Tandai Sedang Dibuat/i }).click();
+    await expect(page.getByText(/KTA Sedang Diproses/i)).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole("button", { name: /Selesai \(Belum Diambil\)/i }).click();
+    await expect(page.getByText(/KTA Selesai \(Belum Diambil\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+    const ktaRegex = new RegExp(`^YNBP-${new Date().getUTCFullYear()}-\\d{4}$`);
+    await expect(page.getByLabel("Nomor KTA")).toHaveValue(ktaRegex);
+    const allocatedNo = await page.getByLabel("Nomor KTA").inputValue();
+
     await page.getByRole("button", { name: /Tandai KTA Sudah Dibuat/i }).click();
     await expect(page.getByText(/KTA Sudah Terbit/i)).toBeVisible({ timeout: 10000 });
-    await expect(page.getByLabel("Nomor KTA")).toHaveValue(
-      new RegExp(`^YNBP-${new Date().getUTCFullYear()}-\\d{4}$`)
-    );
+    await expect(page.getByLabel("Nomor KTA")).toHaveValue(allocatedNo);
 
     // Anggota kedua dengan KTA diisi manual langsung saat tambah anggota
     await page.goto("/admin/anggota");
-    await page.getByRole("button", { name: /Tambah Anggota/i }).click();
+    await page.getByRole("link", { name: /Tambah Anggota/i }).click();
 
     const manualName = `Anggota Manual KtaFlow_${suffix}`;
     const manualKtaNo = `MNL-${suffix}`;
     await page.locator('input[name="fullName"]').fill(manualName);
-    await page.locator('select[name="positionId"]').selectOption(sekretarisOpt!);
+    await page.getByRole("combobox", { name: /Jabatan Awal/i }).click();
+    await page
+      .getByRole("option", { name: /Sekretaris/i })
+      .first()
+      .click();
     await page.locator('input[name="ktaNo"]').fill(manualKtaNo);
     await page.getByRole("button", { name: /Simpan Anggota/i }).click();
 
-    await expect(page.getByText(manualName)).toBeVisible({ timeout: 10000 });
     const manualRow = page.locator("tr", { hasText: manualName });
+    await expect(manualRow).toBeVisible({ timeout: 10000 });
     await expect(manualRow.getByText(`Terbit (${manualKtaNo})`)).toBeVisible();
 
     await manualRow.getByRole("link", { name: manualName }).click();

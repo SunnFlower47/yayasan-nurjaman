@@ -5,7 +5,7 @@ import { formatIsoDateOnly } from "../lib/member-helpers";
 import { memberKtaRepository } from "../repositories/member-kta.repository";
 import { memberReadRepository } from "../repositories/member-read.repository";
 import type { MemberAssetTarget } from "../schemas/kta-schemas";
-import type { MemberActorContext } from "../types";
+import type { KtaStatusType, MemberActorContext } from "../types";
 
 export class MemberKtaService {
   private async safeSoftDeleteAsset(
@@ -117,7 +117,7 @@ export class MemberKtaService {
     params: {
       memberId: string;
       version: number;
-      ktaStatus: "NOT_ISSUED" | "ISSUED";
+      ktaStatus: KtaStatusType;
       ktaNo: string | null;
       ktaIssuedOn: string | null;
     },

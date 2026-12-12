@@ -6,6 +6,8 @@ import { Tags } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { Input } from "@/components/shared/Input";
+import { Select } from "@/components/shared/Select";
 import { upsertCategoryAction } from "../actions/party-category.action";
 import type {
   ChartOfAccountItem,
@@ -62,69 +64,64 @@ export function CategoriesManagerView({
   return (
     <div className="space-y-5">
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Keuangan", href: "/admin/keuangan/transaksi" },
+          { label: "Kategori" },
+        ]}
         title="Kategori Transaksi Operasional"
         description="Memetakan jenis transaksi pemasukan/pengeluaran ke akun COA dan default kelas aset neto ISAK 35."
+        icon={<Tags className="h-5 w-5" aria-hidden="true" />}
       />
       {msg && <Alert variant={msg.ok ? "success" : "danger"}>{msg.text}</Alert>}
 
       {canManage && (
         <form
           onSubmit={handleAdd}
-          className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-5"
+          className="grid grid-cols-1 items-end gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-5"
         >
-          <label className="text-xs font-medium text-stone-700">
-            Jenis
-            <select
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value as TransactionCategoryTypeValue);
-                setAccountId("");
-              }}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              <option value="INCOME">Pemasukan</option>
-              <option value="EXPENSE">Pengeluaran</option>
-            </select>
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Nama Kategori
-            <input
-              required
-              minLength={2}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            />
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Akun COA ({type === "INCOME" ? "REVENUE" : "EXPENSE"})
-            <select
-              required
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              <option value="">-- Pilih Akun COA --</option>
-              {eligibleAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-medium text-stone-700">
-            Default Aset Neto
-            <select
-              value={defaultNac}
-              onChange={(e) => setDefaultNac(e.target.value as NetAssetClassValue)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-sm"
-            >
-              <option value="WITHOUT_RESTRICTION">Tanpa Pembatasan</option>
-              <option value="WITH_RESTRICTION">Dengan Pembatasan</option>
-            </select>
-          </label>
-          <div className="flex items-end justify-end">
-            <Button type="submit" disabled={busy}>
+          <Select
+            label="Jenis"
+            value={type}
+            onValueChange={(v) => {
+              setType(v as TransactionCategoryTypeValue);
+              setAccountId("");
+            }}
+            options={[
+              { value: "INCOME", label: "Pemasukan" },
+              { value: "EXPENSE", label: "Pengeluaran" },
+            ]}
+          />
+          <Input
+            label="Nama Kategori"
+            required
+            minLength={2}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Select
+            label={`Akun COA (${type === "INCOME" ? "REVENUE" : "EXPENSE"})`}
+            value={accountId}
+            onValueChange={setAccountId}
+            options={[
+              { value: "", label: "-- Pilih Akun COA --" },
+              ...eligibleAccounts.map((a) => ({
+                value: a.id,
+                label: `${a.code} — ${a.name}`,
+              })),
+            ]}
+          />
+          <Select
+            label="Default Aset Neto"
+            value={defaultNac}
+            onValueChange={(v) => setDefaultNac(v as NetAssetClassValue)}
+            options={[
+              { value: "WITHOUT_RESTRICTION", label: "Tanpa Pembatasan" },
+              { value: "WITH_RESTRICTION", label: "Dengan Pembatasan" },
+            ]}
+          />
+          <div className="flex justify-end">
+            <Button type="submit" isLoading={busy}>
               Tambah Kategori
             </Button>
           </div>
@@ -132,15 +129,18 @@ export function CategoriesManagerView({
       )}
 
       {categories.length === 0 ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-          <Tags className="mx-auto mb-2 h-6 w-6 text-stone-400" />
+        <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          <Tags
+            className="mx-auto mb-2 h-6 w-6 text-muted-foreground"
+            aria-hidden="true"
+          />
           Belum ada kategori. Tambahkan kategori pemasukan/pengeluaran yang dipetakan ke
           COA.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-600">
+            <thead className="bg-muted/60 border-b border-border text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Jenis</th>
                 <th className="px-4 py-3">Nama Kategori</th>
@@ -149,15 +149,15 @@ export function CategoriesManagerView({
                 <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-border">
               {categories.map((c) => (
                 <tr key={c.id}>
                   <td className="px-4 py-3 text-xs font-semibold">{c.type}</td>
-                  <td className="px-4 py-3 font-medium text-stone-900">{c.name}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-stone-700">
+                  <td className="px-4 py-3 font-medium text-foreground">{c.name}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                     {c.accountCode} — {c.accountName}
                   </td>
-                  <td className="px-4 py-3 text-xs text-stone-600">
+                  <td className="px-4 py-3 text-xs text-muted-foreground">
                     {c.defaultNetAssetClass ?? "-"}
                   </td>
                   <td className="px-4 py-3 text-xs">

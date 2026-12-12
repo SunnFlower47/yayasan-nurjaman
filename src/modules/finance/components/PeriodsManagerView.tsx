@@ -6,6 +6,9 @@ import { CalendarRange, Lock, LockOpen, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/shared/Button";
 import { Alert } from "@/components/shared/Alert";
+import { Dialog } from "@/components/shared/Dialog";
+import { Input } from "@/components/shared/Input";
+import { Textarea } from "@/components/shared/Textarea";
 import {
   ReauthDialog,
   type ReauthenticateHandler,
@@ -45,10 +48,7 @@ export function PeriodsManagerView({
     setFeedback(null);
     const res = await createFiscalYearAction(Number.parseInt(newYear, 10));
     setBusy(false);
-    if (res.requiresReauth) {
-      setPendingRetry(() => () => handleCreateYear(e));
-      return;
-    }
+    if (res.requiresReauth) return setPendingRetry(() => () => handleCreateYear(e));
     setFeedback({
       ok: res.success,
       msg: res.success
@@ -63,10 +63,7 @@ export function PeriodsManagerView({
     setFeedback(null);
     const res = await closePeriodAction(periodId);
     setBusy(false);
-    if (res.requiresReauth) {
-      setPendingRetry(() => () => handleClose(periodId));
-      return;
-    }
+    if (res.requiresReauth) return setPendingRetry(() => () => handleClose(periodId));
     setFeedback({
       ok: res.success,
       msg: res.success
@@ -86,10 +83,7 @@ export function PeriodsManagerView({
       reason: reopenReason,
     });
     setBusy(false);
-    if (res.requiresReauth) {
-      setPendingRetry(() => () => handleConfirmReopen(e));
-      return;
-    }
+    if (res.requiresReauth) return setPendingRetry(() => () => handleConfirmReopen(e));
     if (!res.success) {
       setFeedback({ ok: false, msg: res.error ?? "Gagal membuka kembali periode." });
       return;
@@ -106,23 +100,34 @@ export function PeriodsManagerView({
   return (
     <div className="space-y-6">
       <PageHeader
+        breadcrumb={[
+          { label: "Ringkasan", href: "/admin" },
+          { label: "Keuangan", href: "/admin/keuangan/transaksi" },
+          { label: "Tahun & Periode" },
+        ]}
         title="Tahun Buku & Periode Akuntansi"
         description="Penutupan dan pembukaan kembali periode wajib re-autentikasi 2FA; jurnal ke periode CLOSED ditolak trigger basis data."
-        icon={<CalendarRange className="h-5 w-5" />}
+        icon={<CalendarRange className="h-5 w-5" aria-hidden="true" />}
         actions={
           canClose ? (
-            <form onSubmit={(e) => void handleCreateYear(e)} className="flex gap-2">
-              <input
-                type="number"
-                min={2020}
-                max={2099}
-                aria-label="Tahun buku baru"
-                value={newYear}
-                onChange={(e) => setNewYear(e.target.value)}
-                className="w-24 rounded-md border border-stone-300 px-2.5 py-1.5 font-mono text-sm"
-              />
+            <form
+              onSubmit={(e) => void handleCreateYear(e)}
+              className="flex items-center gap-2"
+            >
+              <div className="w-24">
+                <Input
+                  type="number"
+                  min={2020}
+                  max={2099}
+                  aria-label="Tahun buku baru"
+                  value={newYear}
+                  onChange={(e) => setNewYear(e.target.value)}
+                  className="font-mono"
+                />
+              </div>
               <Button type="submit" size="sm" isLoading={busy}>
-                <Plus className="h-4 w-4" /> Buat Tahun Buku
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Buat Tahun Buku
               </Button>
             </form>
           ) : undefined
@@ -136,13 +141,13 @@ export function PeriodsManagerView({
       {fiscalYears.map((fy) => (
         <div
           key={fy.id}
-          className="space-y-3 rounded-xl border border-stone-200 bg-white p-5"
+          className="space-y-3 rounded-lg border border-border bg-card p-5"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-stone-900">
+            <h2 className="text-base font-semibold text-foreground">
               Tahun Buku {fy.code} ({fy.startDate} s.d. {fy.endDate})
             </h2>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary">
               {fy.status}
             </span>
           </div>
@@ -151,20 +156,18 @@ export function PeriodsManagerView({
             {fy.periods.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-col justify-between rounded-lg border border-stone-200 p-3 text-xs"
+                className="flex flex-col justify-between rounded-md border border-border p-3 text-xs"
               >
                 <div>
                   <div className="flex items-center justify-between font-semibold">
                     <span>Periode {String(p.periodNo).padStart(2, "0")}</span>
                     <span
-                      className={
-                        p.status === "OPEN" ? "text-emerald-700" : "text-red-700"
-                      }
+                      className={p.status === "OPEN" ? "text-primary" : "text-danger"}
                     >
                       {p.status}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-stone-500">
+                  <p className="mt-1 font-mono text-muted-foreground">
                     {p.startDate} .. {p.endDate}
                   </p>
                 </div>
@@ -177,7 +180,8 @@ export function PeriodsManagerView({
                       disabled={busy}
                       onClick={() => void handleClose(p.id)}
                     >
-                      <Lock className="h-3 w-3" /> Tutup
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      Tutup
                     </Button>
                   )}
                   {p.status === "CLOSED" && canReopen && (
@@ -190,7 +194,8 @@ export function PeriodsManagerView({
                         setReopenReason("");
                       }}
                     >
-                      <LockOpen className="h-3 w-3" /> Buka Kembali
+                      <LockOpen className="h-3 w-3" aria-hidden="true" />
+                      Buka Kembali
                     </Button>
                   )}
                 </div>
@@ -202,48 +207,39 @@ export function PeriodsManagerView({
 
       <PeriodLogsTable logs={logs} />
 
-      {reopenTargetId && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4"
-        >
-          <form
-            onSubmit={(e) => void handleConfirmReopen(e)}
-            className="w-full max-w-md space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-xl"
-          >
-            <h2 className="text-base font-semibold text-stone-900">
-              Buka Kembali Periode Akuntansi
-            </h2>
-            <p className="text-xs text-stone-600">
-              Alasan wajib diisi (minimal 10 karakter) dan tercatat permanen di{" "}
-              <code>period_status_log</code>.
-            </p>
-            <textarea
-              required
-              minLength={10}
-              rows={3}
-              aria-label="Alasan pembukaan kembali periode"
-              placeholder="Contoh: Koreksi pencatatan kuitansi termin yang terlambat..."
-              value={reopenReason}
-              onChange={(e) => setReopenReason(e.target.value)}
-              className="w-full rounded-md border border-stone-300 p-2.5 text-sm"
-            />
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setReopenTargetId(null)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" isLoading={busy}>
-                Konfirmasi Buka Periode
-              </Button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Dialog
+        open={Boolean(reopenTargetId)}
+        onOpenChange={(open) => {
+          if (!open) setReopenTargetId(null);
+        }}
+        title="Buka Kembali Periode Akuntansi"
+        description="Alasan wajib diisi (minimal 10 karakter) dan tercatat permanen di period_status_log."
+      >
+        <form onSubmit={(e) => void handleConfirmReopen(e)} className="space-y-4">
+          <Textarea
+            label="Alasan Pembukaan Kembali"
+            required
+            minLength={10}
+            rows={3}
+            aria-label="Alasan pembukaan kembali periode"
+            placeholder="Contoh: Koreksi pencatatan kuitansi termin yang terlambat..."
+            value={reopenReason}
+            onChange={(e) => setReopenReason(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setReopenTargetId(null)}
+            >
+              Batal
+            </Button>
+            <Button type="submit" isLoading={busy}>
+              Konfirmasi Buka Periode
+            </Button>
+          </div>
+        </form>
+      </Dialog>
 
       <ReauthDialog
         open={Boolean(pendingRetry)}

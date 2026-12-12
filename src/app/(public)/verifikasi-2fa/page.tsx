@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { Button, Skeleton } from "@/components/shared";
 import { requirePartialSession, TwoFactorVerifyForm, logoutAction } from "@/modules/auth";
-import { foundationProfileService } from "@/modules/foundation-profile";
+import { getCachedBrandingInfo } from "@/modules/foundation-profile";
 
 export const metadata: Metadata = {
   title: "Verifikasi Dua Faktor (2FA) | Yayasan Nurjaman Bongas Purwakarta",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function Verifikasi2FaPage() {
   const [sessionWithUser, publicInfo] = await Promise.all([
     requirePartialSession(),
-    foundationProfileService.getPublicProfileInfo().catch(() => null),
+    getCachedBrandingInfo().catch(() => null),
   ]);
 
   return (

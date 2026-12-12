@@ -68,8 +68,12 @@ export const exportMembersQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: z.enum(["ALL", "ACTIVE", "INACTIVE", "RESIGNED"]).optional().default("ALL"),
   positionId: z.string().trim().max(36).optional(),
-  ktaStatus: z.enum(["ALL", "NOT_ISSUED", "ISSUED"]).optional().default("ALL"),
+  ktaStatus: z
+    .enum(["ALL", "NOT_ISSUED", "IN_PROCESS", "READY_PICKUP", "ISSUED"])
+    .optional()
+    .default("ALL"),
   includeNik: z.enum(["true", "false"]).optional().default("false"),
+  fileFormat: z.enum(["csv", "xlsx", "pdf", "docx"]).optional().default("csv"),
 });
 
 export type ValidatedCsvImportRow = z.infer<typeof csvImportRowSchema>;

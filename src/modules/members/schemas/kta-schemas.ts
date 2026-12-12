@@ -27,7 +27,7 @@ export const updateMemberKtaSchema = z
   .object({
     memberId: z.string().uuid("ID anggota tidak valid.").max(36),
     version: z.number().int().min(1).max(1_000_000),
-    ktaStatus: z.enum(["NOT_ISSUED", "ISSUED"]),
+    ktaStatus: z.enum(["NOT_ISSUED", "IN_PROCESS", "READY_PICKUP", "ISSUED"]),
     ktaNo: z
       .string()
       .trim()

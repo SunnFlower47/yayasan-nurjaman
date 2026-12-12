@@ -16,6 +16,10 @@ export {
 } from "./DataTable";
 export { StatusBadge, type StatusBadgeProps, type BadgeVariant } from "./StatusBadge";
 export { Dialog, type DialogProps } from "./Dialog";
+export {
+  LoadingActionDialog,
+  type LoadingActionDialogProps,
+} from "./LoadingActionDialog";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { ToastProvider, useToast, type ToastItem } from "./Toast";
 export { Tabs, TabPanel, type TabsProps, type TabItemDef } from "./Tabs";

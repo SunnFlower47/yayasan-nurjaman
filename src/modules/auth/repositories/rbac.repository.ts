@@ -15,49 +15,24 @@ export interface UserRoleRecord {
 
 export class RbacRepository {
   async getUserRoles(userId: string): Promise<UserRoleRecord[]> {
-    const userRoles = await db.userRole.findMany({
-      where: { userId },
-      include: {
-        role: {
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            isSystem: true,
-          },
-        },
-      },
-    });
-
-    return userRoles.map((ur) => ur.role);
+    return db.$queryRaw<UserRoleRecord[]>`
+      SELECT r.id, r.code, r.name, r.is_system AS "isSystem"
+      FROM "public"."user_roles" ur
+      INNER JOIN "public"."roles" r ON r.id = ur.role_id
+      WHERE ur.user_id = ${userId}::uuid
+    `;
   }
 
   async getUserPermissionCodes(userId: string): Promise<string[]> {
-    const userRoles = await db.userRole.findMany({
-      where: { userId },
-      include: {
-        role: {
-          include: {
-            rolePermissions: {
-              include: {
-                permission: {
-                  select: { code: true },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
+    const rows = await db.$queryRaw<Array<{ code: string }>>`
+      SELECT DISTINCT p.code
+      FROM "public"."user_roles" ur
+      INNER JOIN "public"."role_permissions" rp ON rp.role_id = ur.role_id
+      INNER JOIN "public"."permissions" p ON p.id = rp.permission_id
+      WHERE ur.user_id = ${userId}::uuid
+    `;
 
-    const permissionSet = new Set<string>();
-    for (const ur of userRoles) {
-      for (const rp of ur.role.rolePermissions) {
-        permissionSet.add(rp.permission.code);
-      }
-    }
-
-    return Array.from(permissionSet);
+    return rows.map((r) => r.code);
   }
 
   async assignRole(

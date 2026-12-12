@@ -2,7 +2,9 @@
 
 import React from "react";
 import { Trash2 } from "lucide-react";
+import { Button } from "@/components/shared/Button";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Select } from "@/components/shared/Select";
 import type { ChartOfAccountItem, NetAssetClassValue } from "../types";
 
 export interface LineDraft {
@@ -49,28 +51,26 @@ export function JournalLineEditorRow({
 }) {
   const requiresNac = needsNetAssetClass(accMap.get(line.accountId));
   return (
-    <div className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2.5 sm:grid-cols-12">
-      <select
-        aria-label={`Akun baris ${idx + 1}`}
-        value={line.accountId}
-        onChange={(e) => onChange({ accountId: e.target.value })}
-        className="rounded border border-stone-300 bg-white px-2 py-1.5 text-xs sm:col-span-4"
-      >
-        {postable.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.code} — {a.name}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label={`Sisi baris ${idx + 1}`}
-        value={line.side}
-        onChange={(e) => onChange({ side: e.target.value as "DEBIT" | "CREDIT" })}
-        className="rounded border border-stone-300 bg-white px-2 py-1.5 text-xs sm:col-span-2"
-      >
-        <option value="DEBIT">DEBIT</option>
-        <option value="CREDIT">KREDIT</option>
-      </select>
+    <div className="bg-muted/40 grid grid-cols-1 items-center gap-2 rounded-md border border-border p-2.5 sm:grid-cols-12">
+      <div className="sm:col-span-4">
+        <Select
+          ariaLabel={`Akun baris ${idx + 1}`}
+          value={line.accountId}
+          onValueChange={(v) => onChange({ accountId: v })}
+          options={postable.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <Select
+          ariaLabel={`Sisi baris ${idx + 1}`}
+          value={line.side}
+          onValueChange={(v) => onChange({ side: v as "DEBIT" | "CREDIT" })}
+          options={[
+            { value: "DEBIT", label: "DEBIT" },
+            { value: "CREDIT", label: "KREDIT" },
+          ]}
+        />
+      </div>
       <div className="sm:col-span-3">
         <MoneyInput
           ariaLabel={`Nominal baris ${idx + 1}`}
@@ -78,27 +78,30 @@ export function JournalLineEditorRow({
           onChange={(digits) => onChange({ amount: digits })}
         />
       </div>
-      <select
-        aria-label={`Kelas aset neto baris ${idx + 1}`}
-        disabled={!requiresNac}
-        value={line.netAssetClass}
-        onChange={(e) =>
-          onChange({ netAssetClass: e.target.value as NetAssetClassValue })
-        }
-        className="rounded border border-stone-300 bg-white px-2 py-1.5 text-xs disabled:bg-stone-100 sm:col-span-2"
-      >
-        <option value="WITHOUT_RESTRICTION">Tanpa Pembatasan</option>
-        <option value="WITH_RESTRICTION">Dengan Pembatasan</option>
-      </select>
-      <button
-        type="button"
-        disabled={!canDelete}
-        onClick={onRemove}
-        className="inline-flex items-center justify-center rounded border border-stone-300 bg-white p-1.5 text-stone-600 disabled:opacity-40"
-        aria-label="Hapus baris"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
+      <div className="sm:col-span-2">
+        <Select
+          ariaLabel={`Kelas aset neto baris ${idx + 1}`}
+          disabled={!requiresNac}
+          value={line.netAssetClass}
+          onValueChange={(v) => onChange({ netAssetClass: v as NetAssetClassValue })}
+          options={[
+            { value: "WITHOUT_RESTRICTION", label: "Tanpa Pembatasan" },
+            { value: "WITH_RESTRICTION", label: "Dengan Pembatasan" },
+          ]}
+        />
+      </div>
+      <div className="flex justify-end sm:col-span-1">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!canDelete}
+          onClick={onRemove}
+          aria-label="Hapus baris"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   );
 }

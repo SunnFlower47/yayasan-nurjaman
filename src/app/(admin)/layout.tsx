@@ -5,7 +5,7 @@ import {
   getUserPermissions,
   logoutAction,
 } from "@/modules/auth";
-import { foundationProfileService } from "@/modules/foundation-profile";
+import { getCachedBrandingInfo } from "@/modules/foundation-profile";
 import { AdminShell } from "@/components/layout/AdminShell";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
@@ -25,7 +25,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const [roles, permissions, foundationInfo] = await Promise.all([
     getUserRoles(sessionWithUser.user.id),
     getUserPermissions(sessionWithUser.user.id),
-    foundationProfileService.getPublicProfileInfo().catch(() => null),
+    getCachedBrandingInfo().catch(() => null),
   ]);
 
   return (

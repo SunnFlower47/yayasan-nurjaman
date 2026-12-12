@@ -7,6 +7,16 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@node-rs/argon2", "sharp"],
   experimental: {
     authInterrupts: true,
+    optimizePackageImports: [
+      "lucide-react",
+      "@radix-ui/react-checkbox",
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-dropdown-menu",
+      "@radix-ui/react-select",
+      "@radix-ui/react-tabs",
+      "@radix-ui/react-toast",
+      "@radix-ui/react-tooltip",
+    ],
     serverActions: {
       bodySizeLimit: "6mb",
     },
