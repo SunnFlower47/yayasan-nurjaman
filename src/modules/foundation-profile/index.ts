@@ -29,6 +29,7 @@ export {
   foundationProfileService,
   FoundationProfileService,
 } from "./services/profile.service";
+export { getCachedBrandingInfo } from "./services/branding-cache";
 export {
   updateProfileAction,
   type UpdateProfileActionResult,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { requireUser, twoFactorService, TwoFactorSetupForm } from "@/modules/auth";
-import { foundationProfileService } from "@/modules/foundation-profile";
+import { getCachedBrandingInfo } from "@/modules/foundation-profile";
 
 export const metadata: Metadata = {
   title: "Penyiapan Autentikasi 2FA | Yayasan Nurjaman Bongas Purwakarta",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function TwoFactorSetupPage() {
   const [sessionWithUser, publicInfo] = await Promise.all([
     requireUser({ allowUnverifiedMfa: true, allowMustChangePassword: true }),
-    foundationProfileService.getPublicProfileInfo().catch(() => null),
+    getCachedBrandingInfo().catch(() => null),
   ]);
 
   const status = await twoFactorService.getStatus(sessionWithUser.userId);
