@@ -4,10 +4,10 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Loader2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { Tooltip } from "@/components/shared";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/class-names";
-import { ADMIN_NAV_GROUPS, type NavItemDef } from "./nav-groups";
+import { ADMIN_NAV_GROUPS, canSeeNavItem, isRouteActive } from "./nav-groups";
+import { SidebarCollapsibleItem, SidebarNavItem } from "./SidebarNavItems";
 
 interface AdminSidebarProps {
   permissions: string[];
@@ -17,70 +17,6 @@ interface AdminSidebarProps {
   mobileOpen: boolean;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
-}
-
-function isRouteActive(pathname: string, href: string): boolean {
-  if (href === "/admin") return pathname === "/admin";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function canSeeNavItem(item: NavItemDef, permissions: string[]): boolean {
-  if (item.anyPermissions && item.anyPermissions.length > 0) {
-    return item.anyPermissions.some((p) => permissions.includes(p));
-  }
-  return !item.permission || permissions.includes(item.permission);
-}
-
-function resolveNavIconClass(active: boolean, pending: boolean): string {
-  if (pending) return "animate-spin text-primary";
-  return active ? "text-primary" : "text-muted-foreground";
-}
-
-function SidebarNavItem({
-  item,
-  active,
-  pending,
-  collapsed,
-  onNavigate,
-}: {
-  item: NavItemDef;
-  active: boolean;
-  pending: boolean;
-  collapsed: boolean;
-  onNavigate: () => void;
-}) {
-  const Icon = pending ? Loader2 : item.icon;
-  const highlighted = active || pending;
-  const linkEl = (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      aria-current={active ? "page" : undefined}
-      aria-busy={pending || undefined}
-      aria-label={collapsed ? item.name : undefined}
-      className={cn(
-        "flex items-center rounded-md border-l-2 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        collapsed ? "justify-center px-2" : "gap-3 px-3",
-        highlighted
-          ? "border-primary bg-primary-50 font-semibold text-primary-900"
-          : "border-transparent font-medium text-neutral-700 hover:bg-neutral-100 hover:text-foreground"
-      )}
-    >
-      <Icon
-        className={cn("h-4 w-4 shrink-0", resolveNavIconClass(active, pending))}
-        strokeWidth={1.75}
-        aria-hidden="true"
-      />
-      {!collapsed && <span className="truncate">{item.name}</span>}
-    </Link>
-  );
-
-  if (!collapsed) return linkEl;
-  return (
-    <Tooltip content={item.name} side="right">
-      {linkEl}
-    </Tooltip>
-  );
 }
 
 function SidebarBrandBar({
@@ -172,6 +108,11 @@ export function AdminSidebar({
     setPendingHref(null);
   }, [pathname]);
 
+  function handleSelectHref(href: string, active: boolean) {
+    if (!active) setPendingHref(href);
+    onCloseMobile();
+  }
+
   return (
     <aside
       aria-label="Navigasi panel pengurus"
@@ -187,6 +128,7 @@ export function AdminSidebar({
           className="fixed inset-x-0 top-0 z-[70] h-0.5 animate-pulse bg-primary"
         />
       )}
+
       <SidebarBrandBar
         effectiveLogo={effectiveLogo}
         foundationName={foundationName}
@@ -195,18 +137,37 @@ export function AdminSidebar({
         onCloseMobile={onCloseMobile}
       />
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
-        {ADMIN_NAV_GROUPS.map((group) => {
+      <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-4">
+        {ADMIN_NAV_GROUPS.map((group, groupIdx) => {
           const items = group.items.filter((item) => canSeeNavItem(item, permissions));
           if (items.length === 0) return null;
           return (
-            <div key={group.id} className="space-y-1">
+            <div
+              key={group.id}
+              className={cn(
+                "space-y-1",
+                groupIdx > 0 && "border-border/60 border-t pt-3"
+              )}
+            >
               {!collapsed && (
                 <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {group.label}
                 </p>
               )}
               {items.map((item) => {
+                if (item.children && item.children.length > 0) {
+                  return (
+                    <SidebarCollapsibleItem
+                      key={item.name}
+                      item={item}
+                      pathname={pathname}
+                      permissions={permissions}
+                      pendingHref={pendingHref}
+                      collapsed={collapsed}
+                      onSelectHref={handleSelectHref}
+                    />
+                  );
+                }
                 const active = isRouteActive(pathname, item.href);
                 return (
                   <SidebarNavItem
@@ -215,10 +176,7 @@ export function AdminSidebar({
                     active={active}
                     pending={pendingHref === item.href && !active}
                     collapsed={collapsed}
-                    onNavigate={() => {
-                      if (!active) setPendingHref(item.href);
-                      onCloseMobile();
-                    }}
+                    onNavigate={() => handleSelectHref(item.href, active)}
                   />
                 );
               })}
