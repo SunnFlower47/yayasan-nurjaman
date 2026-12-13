@@ -76,10 +76,13 @@ test.describe("E2E Pusat Ekspor & Impor Terpusat, Menu Keuangan Sidebar, & Form 
     await page.goto("/admin");
     const sidebar = page.getByLabel("Navigasi panel pengurus");
     await expect(sidebar.getByRole("link", { name: "Ekspor & Impor" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Pengaturan" })).toBeVisible();
+    const financeToggle = sidebar.getByRole("button", { name: "Keuangan" });
+    await expect(financeToggle).toBeVisible();
+    await financeToggle.click();
     await expect(sidebar.getByRole("link", { name: "Transaksi" })).toBeVisible();
     await expect(sidebar.getByRole("link", { name: "Jurnal Umum" })).toBeVisible();
     await expect(sidebar.getByRole("link", { name: "Neraca Saldo" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "Pengaturan" })).toBeVisible();
 
     await page.goto("/admin/anggota/tambah");
     const formWidth = await page.locator("main form").first().boundingBox();

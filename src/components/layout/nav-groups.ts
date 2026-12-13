@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   History,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   Scale,
   Settings,
@@ -27,6 +28,7 @@ export interface NavItemDef {
   icon: typeof LayoutDashboard;
   permission?: SystemPermissionCode | undefined;
   anyPermissions?: SystemPermissionCode[] | undefined;
+  children?: NavItemDef[] | undefined;
 }
 
 export interface NavGroupDef {
@@ -42,26 +44,8 @@ export const ADMIN_NAV_GROUPS: NavGroupDef[] = [
     items: [{ name: "Ringkasan", href: "/admin", icon: LayoutDashboard }],
   },
   {
-    id: "kelembagaan",
-    label: "Kelembagaan & Data",
-    items: [
-      {
-        name: "Profil Yayasan",
-        href: "/admin/profil-yayasan",
-        icon: Building2,
-        permission: "profile.view",
-      },
-      {
-        name: "Ekspor & Impor",
-        href: "/admin/ekspor-impor",
-        icon: FileSpreadsheet,
-        anyPermissions: ["members.export", "members.import", "finance.view"],
-      },
-    ],
-  },
-  {
-    id: "keanggotaan",
-    label: "Keanggotaan",
+    id: "operasional",
+    label: "Operasional",
     items: [
       {
         name: "Anggota",
@@ -75,66 +59,80 @@ export const ADMIN_NAV_GROUPS: NavGroupDef[] = [
         icon: Briefcase,
         permission: "positions.manage",
       },
-    ],
-  },
-  {
-    id: "keuangan",
-    label: "Keuangan",
-    items: [
       {
-        name: "Transaksi",
+        name: "Keuangan",
         href: "/admin/keuangan/transaksi",
         icon: Wallet,
-        permission: "finance.view",
+        anyPermissions: ["finance.view", "coa.view"],
+        children: [
+          {
+            name: "Transaksi",
+            href: "/admin/keuangan/transaksi",
+            icon: Wallet,
+            permission: "finance.view",
+          },
+          {
+            name: "Jurnal Umum",
+            href: "/admin/keuangan/jurnal",
+            icon: BookOpen,
+            permission: "finance.view",
+          },
+          {
+            name: "Buku Besar",
+            href: "/admin/keuangan/buku-besar",
+            icon: BookMarked,
+            permission: "finance.view",
+          },
+          {
+            name: "Neraca Saldo",
+            href: "/admin/keuangan/neraca-saldo",
+            icon: Scale,
+            permission: "finance.view",
+          },
+          {
+            name: "Bagan Akun & Kas",
+            href: "/admin/keuangan/akun",
+            icon: Landmark,
+            permission: "coa.view",
+          },
+          {
+            name: "Dana Terikat",
+            href: "/admin/keuangan/dana-terikat",
+            icon: ShieldAlert,
+            permission: "finance.view",
+          },
+          {
+            name: "Anggaran",
+            href: "/admin/keuangan/anggaran",
+            icon: Calculator,
+            permission: "finance.view",
+          },
+          {
+            name: "Tahun & Periode",
+            href: "/admin/keuangan/periode",
+            icon: CalendarRange,
+            permission: "finance.view",
+          },
+        ],
       },
       {
-        name: "Jurnal Umum",
-        href: "/admin/keuangan/jurnal",
-        icon: BookOpen,
-        permission: "finance.view",
-      },
-      {
-        name: "Buku Besar",
-        href: "/admin/keuangan/buku-besar",
-        icon: BookMarked,
-        permission: "finance.view",
-      },
-      {
-        name: "Neraca Saldo",
-        href: "/admin/keuangan/neraca-saldo",
-        icon: Scale,
-        permission: "finance.view",
-      },
-      {
-        name: "Bagan Akun & Kas",
-        href: "/admin/keuangan/akun",
-        icon: BookOpen,
-        permission: "coa.view",
-      },
-      {
-        name: "Dana Terikat",
-        href: "/admin/keuangan/dana-terikat",
-        icon: ShieldAlert,
-        permission: "finance.view",
-      },
-      {
-        name: "Anggaran",
-        href: "/admin/keuangan/anggaran",
-        icon: Calculator,
-        permission: "finance.view",
-      },
-      {
-        name: "Tahun & Periode",
-        href: "/admin/keuangan/periode",
-        icon: CalendarRange,
-        permission: "finance.view",
+        name: "Ekspor & Impor",
+        href: "/admin/ekspor-impor",
+        icon: FileSpreadsheet,
+        anyPermissions: ["members.export", "members.import", "finance.view"],
       },
     ],
   },
   {
-    id: "tata-kelola",
-    label: "Tata Kelola & Akun",
+    id: "administrasi",
+    label: "Administrasi",
     items: [
+      {
+        name: "Profil Yayasan",
+        href: "/admin/profil-yayasan",
+        icon: Building2,
+        permission: "profile.view",
+      },
       {
         name: "Pengguna",
         href: "/admin/pengguna",
@@ -159,11 +157,29 @@ export const ADMIN_NAV_GROUPS: NavGroupDef[] = [
         icon: Settings,
         permission: "settings.view",
       },
+    ],
+  },
+  {
+    id: "akun",
+    label: "Akun Saya",
+    items: [
       { name: "Keamanan 2FA", href: "/admin/keamanan", icon: Shield },
       { name: "Ganti Sandi", href: "/ganti-password", icon: KeyRound },
     ],
   },
 ];
+
+export function isRouteActive(pathname: string, href: string): boolean {
+  if (href === "/admin") return pathname === "/admin";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function canSeeNavItem(item: NavItemDef, permissions: string[]): boolean {
+  if (item.anyPermissions && item.anyPermissions.length > 0) {
+    return item.anyPermissions.some((p) => permissions.includes(p));
+  }
+  return !item.permission || permissions.includes(item.permission);
+}
 
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Panel",
