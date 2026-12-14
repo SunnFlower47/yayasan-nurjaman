@@ -21,7 +21,7 @@ jobs:
         image: postgres:17.2-bookworm
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres_master_pass_123!
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: yayasan_db
         ports:
           - 5432:5432
@@ -33,21 +33,39 @@ jobs:
 
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://postgres:postgres_master_pass_123!@localhost:5432/yayasan_db?schema=public
-      DB_MIGRATOR_USER: db_migrator
-      DB_MIGRATOR_PASSWORD: migrator_secure_pass_123!
-      DB_APP_USER: db_app
-      DB_APP_PASSWORD: app_secure_pass_456!
-      AUTH_SECRET: ci-temporary-auth-secret-for-build-validation-32chars
       ENCRYPTION_KEY_ACTIVE_ID: k1
-      ENCRYPTION_KEYS: k1:XSH9aj9tlmpITmISXrRFOd1yQB3H+DjEr/ZIFO9m3uc=
-      BLIND_INDEX_SECRET: ci-temporary-blind-index-key-32chars-long
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_APP_NAME: "Yayasan Nurjaman Bongas Purwakarta"
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Generate Ephemeral CI Credentials
+        run: |
+          MIG_VAL=$(openssl rand -hex 20)
+          APP_VAL=$(openssl rand -hex 20)
+          BKP_VAL=$(openssl rand -hex 20)
+          ADM_VAL="CiTest#${RANDOM}@$(openssl rand -hex 8)Purwakarta"
+          AUTH_VAL=$(openssl rand -hex 24)
+          BLIND_VAL=$(openssl rand -hex 24)
+          ENC_VAL=$(openssl rand -base64 32)
+          {
+            echo "DB_MIGRATOR_USER=db_migrator"
+            echo "DB_APP_USER=db_app"
+            echo "DB_BACKUP_USER=db_backup"
+            echo "DB_MIGRATOR_PASSWORD=${MIG_VAL}"
+            echo "DB_APP_PASSWORD=${APP_VAL}"
+            echo "DB_BACKUP_PASSWORD=${BKP_VAL}"
+            echo "INITIAL_ADMIN_USERNAME=ci_admin"
+            echo "INITIAL_ADMIN_EMAIL=ci-admin@test.local"
+            echo "INITIAL_ADMIN_PASSWORD=${ADM_VAL}"
+            echo "AUTH_SECRET=${AUTH_VAL}"
+            echo "BLIND_INDEX_SECRET=${BLIND_VAL}"
+            echo "ENCRYPTION_KEYS=k1:${ENC_VAL}"
+            echo "DATABASE_URL=postgresql://postgres@localhost:5432/yayasan_db?schema=public"
+            echo "E2E_DATABASE_URL=postgresql://postgres@localhost:5432/yayasan_db?schema=public"
+          } >> "$GITHUB_ENV"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -73,32 +91,17 @@ jobs:
           PGHOST: localhost
           PGPORT: 5432
           PGUSER: postgres
-          PGPASSWORD: postgres_master_pass_123!
           POSTGRES_USER: postgres
           POSTGRES_DB: yayasan_db
-          DB_MIGRATOR_USER: db_migrator
-          DB_MIGRATOR_PASSWORD: migrator_secure_pass_123!
-          DB_APP_USER: db_app
-          DB_APP_PASSWORD: app_secure_pass_456!
-          DB_BACKUP_USER: db_backup
-          DB_BACKUP_PASSWORD: backup_secure_pass_789!
         run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
           bash docker/postgres/init/01-init-roles.sh
 
       - name: Run Prisma Migrations as Migrator
-        env:
-          DATABASE_URL: postgresql://db_migrator:migrator_secure_pass_123!@localhost:5432/yayasan_db?schema=public
-        run: pnpm prisma migrate deploy
+        run: DATABASE_URL="postgresql://db_migrator:${DB_MIGRATOR_PASSWORD}@localhost:5432/yayasan_db?schema=public" pnpm prisma migrate deploy
 
       - name: Seed Database
-        env:
-          DATABASE_URL: postgresql://db_migrator:migrator_secure_pass_123!@localhost:5432/yayasan_db?schema=public
-          # Nilai dummy khusus CI untuk database uji sementara (bukan rahasia produksi)
-          INITIAL_ADMIN_USERNAME: ci_admin
-          INITIAL_ADMIN_EMAIL: ci-admin@test.local
-          INITIAL_ADMIN_PASSWORD: CiTest#Admin2026!YayasanPurwakarta
-        run: pnpm db:seed
+        run: DATABASE_URL="postgresql://db_migrator:${DB_MIGRATOR_PASSWORD}@localhost:5432/yayasan_db?schema=public" pnpm db:seed
 
       - name: Scan Secrets & Leak Prevention
         run: pnpm secrets:scan
