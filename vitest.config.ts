@@ -12,10 +12,15 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       DATABASE_URL:
+        process.env["DATABASE_URL"] ||
         "postgresql://postgres:postgres_master_pass_123!@localhost:5432/yayasan_db?schema=public",
-      ENCRYPTION_KEY_ACTIVE_ID: "k1",
-      ENCRYPTION_KEYS: "k1:XSH9aj9tlmpITmISXrRFOd1yQB3H+DjEr/ZIFO9m3uc=",
-      BLIND_INDEX_SECRET: "vitest-blind-index-secret-minimum-32-chars-key",
+      ENCRYPTION_KEY_ACTIVE_ID: process.env["ENCRYPTION_KEY_ACTIVE_ID"] || "k1",
+      ENCRYPTION_KEYS:
+        process.env["ENCRYPTION_KEYS"] ||
+        "k1:XSH9aj9tlmpITmISXrRFOd1yQB3H+DjEr/ZIFO9m3uc=",
+      BLIND_INDEX_SECRET:
+        process.env["BLIND_INDEX_SECRET"] ||
+        "vitest-blind-index-secret-minimum-32-chars-key",
     },
   },
   resolve: {

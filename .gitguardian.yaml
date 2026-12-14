@@ -1,0 +1,13 @@
+version: 2
+
+secret:
+  ignored_paths:
+    - "tests/**/*"
+    - ".github/workflows/ci.yml"
+    - ".env.example"
+    - "docker-compose.yml"
+    - "Dockerfile"
+    - "vitest.config.ts"
+    - "prisma/seed.ts"
+    - "docs/**/*"
+    - "changelogs/**/*"
